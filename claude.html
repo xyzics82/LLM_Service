@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude 깊이 보기 — Code · Cowork · Skills · Hooks · MCP</title>
+<style>
+  :root{
+    --bg:#0a0e1a; --bg2:#0e1424; --panel:#121a2e; --panel2:#16203a;
+    --line:#243150; --ink:#eaf0ff; --sub:#9fb0d0; --mut:#6b7ba0;
+    --claude:#d97757; --gemini:#4d8bf0; --oss:#b46be0;
+    --accent:#e08a5f; --accent2:#6ea8ff; --good:#3ad29f; --warn:#f0b450;
+    --code:#0c1426;
+    --r:18px; --rs:12px;
+    --f: "Pretendard", -apple-system, "Apple SD Gothic Neo", "Segoe UI", system-ui, sans-serif;
+    --m: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html{scroll-behavior:smooth}
+  body{background:radial-gradient(1200px 800px at 80% -10%, #2a1a12 0%, transparent 55%), var(--bg); color:var(--ink); font-family:var(--f); line-height:1.65; -webkit-font-smoothing:antialiased; overflow-x:hidden}
+  .wrap{max-width:1080px; margin:0 auto; padding:0 22px}
+  section{padding:80px 0; position:relative}
+  h2{font-size:clamp(25px,4vw,38px); line-height:1.2; letter-spacing:-.02em; font-weight:800}
+  h3{font-size:20px; font-weight:700; letter-spacing:-.01em}
+  p{color:var(--sub)}
+  .kicker{display:inline-block; font-size:13px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); margin-bottom:14px}
+  .lead{font-size:clamp(16px,2vw,18px); color:var(--sub); max-width:700px; margin-top:14px}
+
+  nav{position:sticky; top:0; z-index:50; backdrop-filter:blur(14px); background:rgba(10,14,26,.78); border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex; align-items:center; gap:14px; height:62px}
+  .brand{font-weight:800; letter-spacing:-.02em; margin-right:auto; font-size:16px; text-decoration:none; color:var(--ink); white-space:nowrap}
+  .brand b{background:linear-gradient(90deg,var(--claude),var(--gemini),var(--oss)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .sitetabs{display:flex; gap:4px; align-items:center; flex-wrap:wrap}
+  .sitetabs a{color:var(--sub); text-decoration:none; font-size:13.5px; font-weight:600; padding:7px 13px; border-radius:9px; transition:.2s; white-space:nowrap; border:1px solid transparent}
+  .sitetabs a:hover{color:var(--ink); background:var(--panel)}
+  .sitetabs a.active{color:var(--ink); background:var(--panel); border-color:var(--line)}
+  .sitetabs a.cl.active{border-color:var(--claude); box-shadow:0 6px 18px -10px var(--claude)}
+  .sitetabs a.soon{color:var(--mut); cursor:default; opacity:.6}
+  .sitetabs a.soon:hover{background:transparent}
+  .sitetabs a .sx{font-size:10px; margin-left:5px; padding:1px 6px; border-radius:999px; background:#101a30; border:1px solid var(--line); color:var(--mut); vertical-align:middle}
+  @media(max-width:680px){.sitetabs a.soon{display:none} .brand{font-size:14px}}
+
+  .reveal{opacity:0; transform:translateY(24px); transition:opacity .7s ease, transform .7s ease}
+  .reveal.in{opacity:1; transform:none}
+
+  .hero{padding:84px 0 56px}
+  .hero h1{font-size:clamp(32px,5.6vw,56px); line-height:1.1; letter-spacing:-.03em; font-weight:850}
+  .hero h1 .g{background:linear-gradient(90deg,#ffb37a,var(--claude)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .breadcrumb{font-size:13px; color:var(--mut); margin-bottom:20px}
+  .breadcrumb a{color:var(--accent2); text-decoration:none}
+
+  .card{background:linear-gradient(180deg,var(--panel),var(--bg2)); border:1px solid var(--line); border-radius:var(--r); padding:22px}
+  .grid{display:grid; gap:16px}
+  .g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:820px){.g2,.g3{grid-template-columns:1fr}}
+
+  /* product map */
+  .pmap{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:30px}
+  @media(max-width:820px){.pmap{grid-template-columns:1fr}}
+  .prod{background:linear-gradient(180deg,var(--panel),var(--bg2)); border:1px solid var(--line); border-radius:var(--r); padding:20px; transition:.25s}
+  .prod:hover{border-color:var(--claude); transform:translateY(-3px)}
+  .prod .pi{font-size:22px}
+  .prod h3{margin:10px 0 4px; font-size:17px}
+  .prod .who{font-size:12.5px; color:var(--accent); font-weight:600; margin-bottom:8px}
+  .prod p{font-size:13.5px}
+  .prod .go{font-size:12.5px; color:var(--sub); margin-top:12px; font-family:var(--m); background:var(--code); border:1px solid var(--line); padding:7px 10px; border-radius:8px; display:block}
+
+  /* layers explorer */
+  .layers{display:grid; grid-template-columns:300px 1fr; gap:22px; margin-top:30px; align-items:start}
+  @media(max-width:900px){.layers{grid-template-columns:1fr}}
+  .stack{display:flex; flex-direction:column; gap:8px}
+  .layer{border:1px solid var(--line); background:var(--panel); border-radius:var(--rs); padding:14px 15px; cursor:pointer; transition:.2s; display:flex; gap:12px; align-items:center}
+  .layer:hover{border-color:var(--accent)}
+  .layer.on{border-color:var(--accent); background:#1d1410; box-shadow:0 0 0 1px var(--accent) inset}
+  .layer .lic{width:34px;height:34px;border-radius:9px;background:var(--panel2);display:grid;place-items:center;font-size:17px;flex:none}
+  .layer.on .lic{background:var(--accent)}
+  .layer b{font-size:14.5px; display:block}
+  .layer span{font-size:12px; color:var(--mut)}
+  .detail{display:none}
+  .detail.on{display:block; animation:fade .4s}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .detail h3{margin-bottom:4px}
+  .detail .dsub{font-size:13.5px; color:var(--sub); margin-bottom:16px}
+  .detail .role{display:inline-block; font-size:11.5px; font-weight:700; color:var(--accent); background:rgba(224,138,95,.13); padding:3px 10px; border-radius:999px; margin-bottom:12px}
+
+  .code{background:var(--code); border:1px solid var(--line); border-radius:12px; overflow:hidden; margin:12px 0}
+  .code .ch{display:flex; align-items:center; gap:7px; padding:9px 13px; border-bottom:1px solid var(--line); background:#0a1120}
+  .code .ch .fn{font-family:var(--m); font-size:12px; color:var(--sub)}
+  .code .ch .dots{display:flex; gap:5px} .code .ch .dots i{width:10px;height:10px;border-radius:50%;display:block}
+  .code .ch .dots i:nth-child(1){background:#ff5f57}.code .ch .dots i:nth-child(2){background:#febc2e}.code .ch .dots i:nth-child(3){background:#28c840}
+  .code pre{margin:0; padding:14px 15px; overflow-x:auto}
+  .code code{font-family:var(--m); font-size:12.8px; line-height:1.7; color:#cfe0ff; white-space:pre}
+  .c-key{color:#e08a5f}.c-str{color:#7fd6a6}.c-cm{color:#5f7299}.c-fn{color:#6ea8ff}.c-pun{color:#8aa0c8}.c-num{color:#f0b450}
+
+  .note{font-size:13px; color:var(--sub); background:var(--panel2); border-left:3px solid var(--accent); padding:11px 14px; border-radius:0 9px 9px 0; margin-top:12px}
+  .note b{color:var(--ink)}
+  .chips{display:flex; flex-wrap:wrap; gap:7px; margin-top:12px}
+  .chips span{font-size:11.5px; font-family:var(--m); padding:5px 10px; border-radius:8px; background:var(--code); border:1px solid var(--line); color:var(--sub)}
+
+  /* player */
+  .player{margin-top:30px; border:1px solid var(--line); border-radius:var(--r); overflow:hidden; background:var(--bg2)}
+  .ptop{display:flex; gap:8px; padding:12px 16px; border-bottom:1px solid var(--line); background:var(--panel); flex-wrap:wrap}
+  .ptop button{background:#101a30; border:1px solid var(--line); color:var(--sub); padding:8px 13px; border-radius:9px; cursor:pointer; font-size:13px; font-family:var(--f); transition:.2s}
+  .ptop button.on{background:var(--accent); color:#1a0d06; border-color:var(--accent); font-weight:700}
+  .pbody{padding:20px; min-height:300px}
+  .prompt{font-size:15px; color:var(--ink); background:#101a30; border-left:3px solid var(--accent); padding:12px 15px; border-radius:0 10px 10px 0; margin-bottom:18px}
+  .pstep{display:flex; gap:14px; padding:11px 0; opacity:.3; transition:.4s}
+  .pstep.show{opacity:1}
+  .pstep .pdot{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;font-size:14px;background:var(--panel2);border:1px solid var(--line)}
+  .pstep.show .pdot{background:var(--accent);border-color:var(--accent)}
+  .pstep h5{font-size:14.5px;font-weight:700}
+  .pstep p{font-size:13px;margin-top:2px}
+  .pstep .pl{flex:1}
+  .pstep code{font-family:var(--m);font-size:12px;color:var(--accent);background:var(--code);padding:1px 6px;border-radius:5px}
+  .replay{margin-top:14px;background:transparent;border:1px solid var(--line);color:var(--sub);padding:8px 14px;border-radius:9px;cursor:pointer;font-family:var(--f);font-size:13px}
+
+  /* tips */
+  .tips{display:grid; grid-template-columns:repeat(2,1fr); gap:16px; margin-top:28px}
+  @media(max-width:820px){.tips{grid-template-columns:1fr}}
+  .tip{background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:18px 20px}
+  .tip h4{font-size:15px; font-weight:700; display:flex; gap:9px; align-items:center; margin-bottom:6px}
+  .tip h4 .te{font-size:18px}
+  .tip p{font-size:13.5px}
+  .tip code{font-family:var(--m); font-size:12px; color:var(--accent); background:var(--code); padding:1px 6px; border-radius:5px}
+
+  /* roadmap */
+  .road{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:28px}
+  @media(max-width:820px){.road{grid-template-columns:1fr}}
+  .rd{background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:20px; position:relative}
+  .rd .t{font-size:12px; font-weight:800; letter-spacing:.08em; color:var(--accent)}
+  .rd h3{margin:8px 0 10px; font-size:18px}
+  .rd ul{list-style:none; display:flex; flex-direction:column; gap:9px}
+  .rd li{font-size:13.5px; color:var(--sub); padding-left:22px; position:relative}
+  .rd li::before{content:"✓"; position:absolute; left:0; color:var(--good); font-weight:700}
+
+  footer{padding:50px 0 70px; border-top:1px solid var(--line); text-align:center; color:var(--mut); font-size:13px}
+  footer a{color:var(--accent2); text-decoration:none}
+  .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#101a30;border:1px solid var(--line);color:var(--mut);margin-left:6px}
+
+  /* ===== methodology part ===== */
+  .mband{border-top:1px solid var(--line);background:linear-gradient(180deg,#150d09,transparent)}
+  .mband .wrap{padding:26px 22px}
+  .mband .mt{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--claude)}
+  .mband h2{margin-top:8px}
+  .subnav{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .subnav a{font-size:13px;font-weight:600;color:var(--sub);text-decoration:none;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);transition:.2s}
+  .subnav a:hover{border-color:var(--accent);color:var(--ink)}
+  .princ{font-size:clamp(16px,2.2vw,20px);line-height:1.6;color:var(--ink);border-left:4px solid var(--claude);padding:14px 20px;margin-top:18px;background:linear-gradient(90deg,rgba(217,119,87,.1),transparent);border-radius:0 12px 12px 0}
+  .princ b{color:#ffb98f}
+
+  /* quadrant map */
+  .qwrap{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;margin-top:30px;align-items:start}
+  @media(max-width:900px){.qwrap{grid-template-columns:1fr}}
+  .qplane{position:relative;width:100%;aspect-ratio:1/.92;background:radial-gradient(120% 120% at 50% 0,#141d34,var(--code));border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  .qplane svg{position:absolute;inset:0;width:100%;height:100%}
+  .qaxis{position:absolute;color:var(--mut);font-size:11px;font-weight:600;letter-spacing:.02em}
+  .qaxis.top{top:9px;left:50%;transform:translateX(-50%)}
+  .qaxis.bot{bottom:9px;left:50%;transform:translateX(-50%)}
+  .qaxis.lft{left:10px;top:50%;transform:translateY(-50%) rotate(-90deg);transform-origin:left center}
+  .qaxis.rgt{right:-2px;top:50%;transform:translateY(-50%) rotate(90deg);transform-origin:right center}
+  .qdot{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transition:.2s}
+  .qdot .qb{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:21px;background:var(--panel);border:1px solid var(--line);transition:.2s}
+  .qdot .ql{font-size:11.5px;font-weight:700;color:var(--sub);white-space:nowrap}
+  .qdot:hover .qb{border-color:var(--accent);transform:translateY(-2px)}
+  .qdot.on .qb{border-color:var(--accent);background:var(--accent);box-shadow:0 8px 22px -8px var(--accent)}
+  .qdot.on .ql{color:var(--ink)}
+  .qcard .qhead{display:flex;align-items:center;gap:12px}
+  .qcard .qhead .qi{width:46px;height:46px;border-radius:12px;background:var(--panel2);display:grid;place-items:center;font-size:22px;flex:none}
+  .qcard .qdef{font-size:14px;color:var(--sub);margin:12px 0 16px}
+  .qrow{display:flex;gap:10px;margin-bottom:10px}
+  .qrow .qk{flex:none;width:64px;font-size:11.5px;font-weight:700;color:var(--mut);letter-spacing:.03em;padding-top:2px}
+  .qrow .qv{font-size:13.5px;color:var(--ink)}
+  .qwhen{font-size:13px;color:var(--sub);background:var(--panel2);border-left:3px solid var(--accent);padding:11px 14px;border-radius:0 9px 9px 0;margin-top:6px}
+  .qwhen b{color:var(--ink)}
+
+  /* ladder */
+  .ladder{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:26px}
+  @media(max-width:780px){.ladder{grid-template-columns:1fr}}
+  .rung{border:1px solid var(--line);border-radius:var(--r);padding:20px;background:var(--panel);position:relative;opacity:0;transform:translateY(18px);transition:.6s}
+  .rung.in{opacity:1;transform:none}
+  .rung .rn{width:30px;height:30px;border-radius:9px;background:var(--accent);color:#1a0d06;display:grid;place-items:center;font-weight:800;font-size:15px}
+  .rung h4{font-size:16px;margin:12px 0 4px}
+  .rung .rw{font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.04em}
+  .rung p{font-size:13.5px;margin-top:8px}
+  .cherny{font-size:13.5px;color:var(--sub);background:var(--panel2);border-left:3px solid var(--warn);padding:13px 16px;border-radius:0 10px 10px 0;margin-top:20px}
+  .cherny b{color:#ffd591}
+
+  /* pain -> prescription */
+  .rxwrap{display:grid;grid-template-columns:300px 1fr;gap:20px;margin-top:26px;align-items:start}
+  @media(max-width:820px){.rxwrap{grid-template-columns:1fr}}
+  .painlist{display:flex;flex-direction:column;gap:8px}
+  .pain{text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--sub);padding:12px 14px;border-radius:11px;cursor:pointer;font-family:var(--f);font-size:13.5px;transition:.2s;display:flex;gap:10px;align-items:center}
+  .pain .pemo{flex:none}
+  .pain:hover{border-color:var(--accent);color:var(--ink)}
+  .pain.on{border-color:var(--accent);background:#1d1410;color:var(--ink);box-shadow:0 0 0 1px var(--accent) inset}
+  .rxcard{border:1px solid var(--line);border-radius:var(--r);background:linear-gradient(180deg,var(--panel),var(--bg2));padding:24px;min-height:220px}
+  .rxflow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .rxbox{flex:1;min-width:180px;border:1px solid var(--line);border-radius:12px;padding:16px}
+  .rxbox.pn{background:rgba(240,180,80,.07);border-color:rgba(240,180,80,.4)}
+  .rxbox.rx{background:rgba(58,210,159,.07);border-color:rgba(58,210,159,.4)}
+  .rxbox .rl{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+  .rxbox.pn .rl{color:var(--warn)} .rxbox.rx .rl{color:var(--good)}
+  .rxbox .rtxt{font-size:15px;color:var(--ink);font-weight:600;line-height:1.5}
+  .rxarrow{font-size:24px;color:var(--accent);flex:none}
+  @media(max-width:520px){.rxarrow{transform:rotate(90deg)}}
+  .rxel{display:inline-flex;align-items:center;gap:7px;margin-top:18px;font-size:13px;color:var(--sub);background:var(--code);border:1px solid var(--line);padding:8px 13px;border-radius:999px}
+  .rxel b{color:var(--accent)}
+
+  /* recommend vs enforce */
+  .enfwrap{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:26px}
+  @media(max-width:780px){.enfwrap{grid-template-columns:1fr}}
+  .lane{border:1px solid var(--line);border-radius:var(--r);padding:20px;background:var(--panel)}
+  .lane.rec{border-top:3px solid var(--warn)} .lane.enf{border-top:3px solid var(--good)}
+  .lane h4{font-size:16px;display:flex;align-items:center;gap:9px}
+  .lane .lsub{font-size:13px;color:var(--sub);margin:6px 0 16px}
+  .lane .lsub b{color:var(--ink)}
+  .dots10{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-bottom:14px}
+  @media(max-width:520px){.dots10{grid-template-columns:repeat(5,1fr)}}
+  .d10{aspect-ratio:1;border-radius:7px;background:var(--code);border:1px solid var(--line);display:grid;place-items:center;font-size:13px;transition:.35s;color:var(--mut)}
+  .d10.hit{background:rgba(58,210,159,.18);border-color:var(--good);color:var(--good)}
+  .d10.miss{background:rgba(240,180,80,.12);border-color:var(--warn);color:var(--warn)}
+  .tally{font-family:var(--m);font-size:14px;color:var(--ink)}
+  .tally b{font-size:20px}
+  .enfbtn{margin-top:6px;background:var(--accent);color:#1a0d06;border:none;padding:11px 18px;border-radius:11px;cursor:pointer;font-family:var(--f);font-weight:700;font-size:14px}
+
+  /* orchestration */
+  .orq{display:flex;gap:8px;flex-wrap:wrap;margin-top:28px}
+  .orq button{flex:1;min-width:130px;border:1px solid var(--line);background:var(--panel);color:var(--sub);padding:12px 13px;border-radius:12px;cursor:pointer;font-family:var(--f);font-size:13px;font-weight:600;transition:.2s;text-align:left;line-height:1.35}
+  .orq button b{display:block;color:var(--ink);font-size:14px}
+  .orq button.on{border-color:var(--accent);background:#1d1410;box-shadow:0 0 0 1px var(--accent) inset}
+  .ordetail{margin-top:18px;border:1px solid var(--line);border-radius:var(--r);background:linear-gradient(180deg,var(--panel),var(--bg2));padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center}
+  @media(max-width:820px){.ordetail{grid-template-columns:1fr}}
+  .orsvg{width:100%;max-width:420px;height:auto;display:block;margin:0 auto}
+  .ordetail h3{margin-bottom:6px}
+  .ordetail .otag{display:inline-block;font-size:11.5px;font-weight:700;color:var(--accent);background:rgba(224,138,95,.13);padding:3px 10px;border-radius:999px;margin-bottom:10px}
+  .ordetail p{font-size:14px;color:var(--sub)}
+  .ordetail .oex{font-size:13px;color:var(--ink);margin-top:12px;background:var(--code);border:1px solid var(--line);padding:10px 13px;border-radius:9px}
+  .frtable{width:100%;border-collapse:collapse;margin-top:26px;font-size:13.5px}
+  .frtable th,.frtable td{text-align:left;padding:12px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+  .frtable th{color:var(--mut);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+  .frtable td:first-child{color:var(--ink);font-weight:700;white-space:nowrap}
+  .frtable td b{color:var(--accent)}
+  .frtable tr:last-child td{border-bottom:none}
+  .abstain{font-size:14px;color:var(--sub);background:var(--panel2);border-left:3px solid var(--good);padding:14px 18px;border-radius:0 12px 12px 0;margin-top:24px}
+  .abstain b{color:var(--ink)}
+
+  /* ===== 입문 브리지 (basics) ===== */
+  .vswrap{margin-top:28px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--bg2)}
+  .vstabs{display:flex;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+  .vstabs button{background:#101a30;border:1px solid var(--line);color:var(--sub);padding:8px 14px;border-radius:9px;cursor:pointer;font-size:13.5px;font-family:var(--f);transition:.2s}
+  .vstabs button.on{background:var(--accent);color:#1a0d06;border-color:var(--accent);font-weight:700}
+  .vsbody{padding:20px;min-height:240px}
+  .bubble{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-size:14px;color:var(--sub);line-height:1.75;max-width:680px}
+  .bubble b{color:var(--ink)}
+  .loopwrap{margin-top:20px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg2);padding:22px}
+  .loopbar{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;justify-content:center}
+  .lnode{flex:1;min-width:104px;max-width:150px;text-align:center;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:13px 6px;transition:.3s}
+  .lnode i{font-style:normal;font-size:21px;display:block}
+  .lnode b{display:block;font-size:13.5px;margin-top:5px}
+  .lnode span{font-size:11px;color:var(--mut)}
+  .lnode.on{border-color:var(--accent);background:#1d1410;box-shadow:0 0 0 1px var(--accent) inset;transform:translateY(-3px)}
+  .larrow{align-self:center;color:var(--mut);font-size:15px;flex:none}
+  @media(max-width:720px){.larrow{display:none}}
+  .loopback{text-align:center;margin-top:12px;font-size:12.5px;color:var(--accent)}
+  .loopstat{margin-top:13px;text-align:center;font-size:13px;color:var(--ink);background:var(--code);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-family:var(--m);min-height:40px}
+  .gchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .gchips button{background:var(--panel);border:1px solid var(--line);color:var(--sub);padding:8px 15px;border-radius:999px;cursor:pointer;font-size:13.5px;font-family:var(--f);transition:.2s}
+  .gchips button:hover{border-color:var(--accent);color:var(--ink)}
+  .gchips button.on{background:var(--accent);border-color:var(--accent);color:#1a0d06;font-weight:700}
+  .gcard{margin-top:14px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:12px;background:var(--panel);padding:16px 18px;font-size:14px;color:var(--sub);min-height:76px;line-height:1.7}
+  .gcard b{color:var(--ink)}
+
+  /* ===== 직접 해보기 (try) ===== */
+  .starters{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}
+  @media(max-width:860px){.starters{grid-template-columns:1fr}}
+  .copybox{border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;display:flex;flex-direction:column}
+  .copybox .cbh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel2)}
+  .copybox .cbh b{font-size:13px}
+  .copybox .cbh button{background:#101a30;border:1px solid var(--line);color:var(--sub);padding:5px 12px;border-radius:8px;cursor:pointer;font-size:12px;font-family:var(--f);transition:.2s;white-space:nowrap}
+  .copybox .cbh button.ok{background:var(--good);color:#062b1e;border-color:var(--good);font-weight:700}
+  .copybox pre{margin:0;padding:14px;white-space:pre-wrap;font-family:var(--f);font-size:13.5px;color:var(--ink);line-height:1.65;flex:1}
+  .copybox .cbx{font-size:12.5px;color:var(--mut);padding:0 14px 13px;line-height:1.6}
+  .copybox .cbx b{color:var(--good)}
+  .tips3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:820px){.tips3{grid-template-columns:1fr}}
+  .faq{border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-top:10px;overflow:hidden}
+  .faq summary{cursor:pointer;padding:14px 16px;font-size:14.5px;font-weight:600;color:var(--ink);list-style:none;display:flex;gap:10px;align-items:center}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::before{content:"+";color:var(--accent);font-weight:800;font-size:17px;width:16px;flex:none}
+  .faq[open] summary::before{content:"–"}
+  .faq .fa{padding:0 16px 15px 42px;font-size:13.5px;color:var(--sub);line-height:1.7}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="index.html"><b>Agentic AI</b> 한눈에</a>
+    <div class="sitetabs">
+      <a href="index.html">Introduction</a>
+      <a href="claude.html" class="cl active">Claude</a>
+      <a href="openai.html">OpenAI</a>
+      <a href="gemini.html">Gemini</a>
+      <a href="opensource.html">오픈소스</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero wrap">
+  <div class="breadcrumb"><a href="index.html">Introduction</a> › Claude</div>
+  <div class="kicker">Anthropic · Claude 심층</div>
+  <h1>채팅을 넘어,<br><span class="g">진짜로 일하는</span> Claude</h1>
+  <p class="lead">앱에서 대화하는 건 시작일 뿐이다. Claude의 힘은 <b style="color:var(--ink)">파일을 다루고, 외부 도구를 연결하고, 규칙을 자동으로 강제하며, 작업을 위임</b>하는 데서 나온다. 제품 지도부터 실제 설정 예제, 따라하기 로드맵까지 그림으로 정리했다. <span class="pill">2026년 7월 기준 · Claude Fable 5</span></p>
+  <div class="subnav" style="margin-top:22px">
+    <a href="#basics">🌱 처음이라면 · 3분 예습</a>
+    <a href="#try">⚡ 직접 해보기 · 첫 15분</a>
+    <a href="#mmap">🧭 잘 쓰는 법 · 방법론</a>
+  </div>
+</header>
+
+<!-- BASICS : 입문 브리지 -->
+<section id="basics" style="background:linear-gradient(180deg,transparent,var(--bg2),transparent); padding-top:64px">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">처음이라면 · 3분 예습</div>
+      <h2>에이전트 = 말만 하지 않고 <span style="color:var(--accent)">직접 해내는 AI</span></h2>
+      <p class="lead">챗봇은 <b style="color:var(--ink)">방법을 알려주고</b> 끝난다. 에이전트는 <b style="color:var(--ink)">결과물을 만들어서 가져온다</b>. 같은 부탁이 어떻게 달라지는지 탭을 눌러 비교해 보자. (작동 원리를 더 깊게 보려면 <a href="index.html#loop" style="color:var(--accent2);text-decoration:none">Introduction ↗</a>)</p>
+    </div>
+
+    <div class="vswrap reveal">
+      <div class="vstabs">
+        <button class="on" data-v="bot">💬 챗봇에게 부탁하면</button>
+        <button data-v="agent">🤖 에이전트에게 부탁하면</button>
+      </div>
+      <div class="vsbody">
+        <div class="prompt">"영수증 파일들 정리해서 지난달 지출을 표로 만들어줘"</div>
+        <div id="vsPanel"></div>
+      </div>
+    </div>
+
+    <div class="reveal" style="margin-top:48px">
+      <h3>비밀은 단순하다 — 같은 루프를 돌 뿐</h3>
+      <p style="font-size:14px;color:var(--sub);margin-top:6px;max-width:720px">Claude든 ChatGPT든 Gemini든, 모든 에이전트의 엔진은 이 반복이다. 핵심은 <b style="color:var(--ink)">'확인'에서 부족하면 스스로 되돌아간다</b>는 것.</p>
+      <div class="loopwrap">
+        <div class="loopbar">
+          <div class="lnode" data-i="0"><i>🎯</i><b>목표</b><span>지시 접수</span></div>
+          <div class="larrow">→</div>
+          <div class="lnode" data-i="1"><i>🧠</i><b>생각</b><span>다음 행동 결정</span></div>
+          <div class="larrow">→</div>
+          <div class="lnode" data-i="2"><i>🛠️</i><b>행동</b><span>도구 사용</span></div>
+          <div class="larrow">→</div>
+          <div class="lnode" data-i="3"><i>👀</i><b>확인</b><span>결과 점검</span></div>
+          <div class="larrow">→</div>
+          <div class="lnode" data-i="4"><i>✅</i><b>완료</b><span>결과물 전달</span></div>
+        </div>
+        <div class="loopback">↺ 부족하면 <b>생각</b>으로 되돌아가 다시 — 이 자가 반복이 '에이전트다움'의 전부</div>
+        <div class="loopstat" id="loopstat">▶ 자동 재생…</div>
+      </div>
+    </div>
+
+    <div class="reveal" style="margin-top:48px">
+      <h3>이 페이지에 나오는 용어 8개</h3>
+      <p style="font-size:14px;color:var(--sub);margin-top:6px">이것만 알면 아래가 전부 읽힌다. 하나씩 눌러보자.</p>
+      <div class="gchips" id="gchips"></div>
+      <div class="gcard" id="gcard"></div>
+    </div>
+  </div>
+</section>
+
+<!-- PRODUCT MAP -->
+<section id="map" class="wrap">
+  <div class="reveal">
+    <div class="kicker">제품 지도</div>
+    <h2>어디서 무엇을 쓰나</h2>
+    <p class="lead">같은 Claude라도 진입로가 여러 개다. "내가 하려는 일"에 맞는 문으로 들어가는 게 첫 단추.</p>
+  </div>
+  <div class="pmap reveal" id="pmap"></div>
+</section>
+
+<!-- LAYERS -->
+<section id="layers" style="background:linear-gradient(180deg,transparent,var(--bg2),transparent)">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">강력함의 정체</div>
+      <h2>강력한 Claude는 <span style="color:var(--accent)">5개 층</span>으로 쌓인다</h2>
+      <p class="lead">고급 사용자의 셋업은 대체로 같은 5층 구조다. 왼쪽 층을 눌러 각 층이 무슨 역할이고 실제로 어떻게 생겼는지 코드로 확인하자. (Claude Code 기준, Cowork도 같은 개념을 공유)</p>
+    </div>
+    <div class="layers reveal">
+      <div class="stack" id="stack"></div>
+      <div id="layerDetail"></div>
+    </div>
+  </div>
+</section>
+
+<!-- SCENARIOS -->
+<section id="scene" class="wrap">
+  <div class="reveal">
+    <div class="kicker">실습 시나리오</div>
+    <h2>한 줄 지시가 풀리는 과정</h2>
+    <p class="lead">실제로 이렇게 흘러간다. 탭을 바꿔가며 단계별로 재생해 보자.</p>
+  </div>
+  <div class="player reveal">
+    <div class="ptop" id="sceneTabs"></div>
+    <div class="pbody">
+      <div class="prompt" id="scenePrompt"></div>
+      <div class="steps" id="sceneSteps"></div>
+      <button class="replay" id="sceneReplay">↻ 다시 재생</button>
+    </div>
+  </div>
+</section>
+
+<!-- TIPS -->
+<section id="tips" style="background:linear-gradient(180deg,transparent,var(--bg2),transparent)">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">효과적 사용법</div>
+      <h2>처음부터 알았으면 좋았을 것들</h2>
+      <p class="lead">기능을 안다고 잘 쓰는 건 아니다. 결과 품질을 크게 바꾸는 습관들.</p>
+    </div>
+    <div class="tips reveal" id="tips"></div>
+  </div>
+</section>
+
+<!-- TRY : 직접 해보기 -->
+<section id="try" class="wrap">
+  <div class="reveal">
+    <div class="kicker">직접 해보기</div>
+    <h2>오늘 첫 15분, <span style="color:var(--accent)">이대로 따라만</span> 하기</h2>
+    <p class="lead">읽기는 여기까지면 충분하다. 계정 만들기부터 첫 결과물까지 — 아래 프롬프트는 복사 버튼으로 그대로 쓰면 된다.</p>
+  </div>
+
+  <div class="road reveal">
+    <div class="rd">
+      <div class="t">STEP 1 · 준비 (5분)</div>
+      <h3>설치하고 열기</h3>
+      <ul>
+        <li>claude.ai 계정 만들기 (무료로 시작 가능)</li>
+        <li>데스크톱 앱 설치 후 Cowork 열기</li>
+        <li>개발자라면 터미널에서 Claude Code도</li>
+      </ul>
+    </div>
+    <div class="rd">
+      <div class="t">STEP 2 · 연결 (2분)</div>
+      <h3>연습용 폴더 하나</h3>
+      <ul>
+        <li>새 폴더를 만들고 문서·영수증 몇 개 복사</li>
+        <li>Cowork에서 그 폴더를 연결</li>
+        <li>중요한 원본 폴더는 익숙해진 다음에</li>
+      </ul>
+    </div>
+    <div class="rd">
+      <div class="t">STEP 3 · 첫 지시 (8분)</div>
+      <h3>아래에서 복사</h3>
+      <ul>
+        <li>①→②→③ 순서로 하나씩 실행</li>
+        <li>승인을 요청하면 내용 보고 허락</li>
+        <li>폴더에 결과물이 생기는 것 확인</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="reveal" style="margin-top:36px">
+    <h3>복사해서 쓰는 첫 프롬프트 3개</h3>
+    <p style="font-size:14px;color:var(--sub);margin-top:6px">일부러 안전한 것부터 순서를 짰다 — 관찰 → 승인 연습 → 결과물 만들기.</p>
+    <div class="starters" id="starters"></div>
+  </div>
+
+  <div class="reveal" style="margin-top:36px">
+    <h3>걱정 미리 덜기</h3>
+    <div class="tips tips3" style="margin-top:16px">
+      <div class="tip"><h4><span class="te">🔐</span>허락 없이 안 바꾼다</h4><p>파일 수정·삭제·프로그램 설치 같은 행동은 실행 전에 승인을 요청한다. 위험한 지시는 스스로 거절하기도 한다. 처음엔 이 승인 대화 자체가 최고의 학습 도구다.</p></div>
+      <div class="tip"><h4><span class="te">↩️</span>망쳐도 복구가 된다</h4><p>연습 폴더(사본)로 시작하면 잃을 게 없다. 중요한 작업 전엔 <code>백업부터 만들어줘</code> 한 줄을 붙이고, 잘못됐다 싶으면 "방금 작업 되돌려줘"라고 말하면 된다.</p></div>
+      <div class="tip"><h4><span class="te">💳</span>비용은 예측 가능</h4><p>앱·Cowork는 구독 요금 안의 사용량 한도로 움직인다 — 한도에 닿으면 잠시 멈출 뿐, 청구서가 튀지 않는다. (API 직접 사용만 토큰 종량제)</p></div>
+    </div>
+  </div>
+
+  <div class="reveal" style="margin-top:36px">
+    <h3>입문자가 가장 많이 묻는 것</h3>
+    <div style="margin-top:14px">
+      <details class="faq"><summary>코딩을 전혀 몰라도 되나요?</summary><div class="fa">된다. Cowork와 앱은 한국어 지시만으로 동작하고 코드는 볼 일이 거의 없다. 대신 <b style="color:var(--ink)">'무엇을 원하는지'를 구체적으로 말하는 연습</b>이 실력의 전부다 — "정리해줘"보다 "종류별 폴더로, 옮기기 전에 계획 먼저 보여줘"가 훨씬 좋은 지시다.</div></details>
+      <details class="faq"><summary>실수로 파일을 망치면 어떡하죠?</summary><div class="fa">파일을 고치거나 지우는 행동은 실행 전에 승인을 요청하고, 무엇을 했는지 내역이 남는다. 그래도 처음엔 연습용 폴더(사본)로 시작하는 게 정석. 잘못됐다 싶으면 "방금 작업 되돌려줘"라고 말해도 된다.</div></details>
+      <details class="faq"><summary>비용이 얼마나 드나요?</summary><div class="fa">무료로 감을 잡고, 매일 쓰게 될 때 유료 구독으로 올리면 된다. 구독은 사용량 한도 방식이라 초과 청구 걱정이 없다. 토큰 단위로 계산되는 API 종량제는 직접 서비스를 만들 때의 이야기다.</div></details>
+      <details class="faq"><summary>회사 자료를 넣어도 되나요?</summary><div class="fa">회사 보안 정책부터 확인하자. 민감한 자료는 개인 계정에 올리지 않는 것이 원칙이고, 팀·엔터프라이즈 플랜은 관리자가 데이터 취급 방식을 통제할 수 있게 되어 있다.</div></details>
+    </div>
+  </div>
+</section>
+
+<!-- ROADMAP -->
+<section id="road" class="wrap">
+  <div class="reveal">
+    <div class="kicker">따라하기 로드맵</div>
+    <h2>5분 · 30분 · 하루</h2>
+    <p class="lead">유튜브를 끝없이 보는 대신, 직접 손을 움직이는 순서.</p>
+  </div>
+  <div class="road reveal">
+    <div class="rd">
+      <div class="t">⏱ 첫 5분</div>
+      <h3>일단 시켜본다</h3>
+      <ul>
+        <li>Cowork에서 폴더 하나 연결하기</li>
+        <li>"이 폴더 정리해줘 / 요약해줘" 시켜보기</li>
+        <li>결과 파일을 직접 받아보며 감 잡기</li>
+      </ul>
+    </div>
+    <div class="rd">
+      <div class="t">⏱ 30분</div>
+      <h3>도구를 연결한다</h3>
+      <ul>
+        <li><code style="font-family:var(--m);font-size:12px">/init</code>로 CLAUDE.md 만들기</li>
+        <li>MCP 커넥터 1개 붙여보기 (노션·GitHub 등)</li>
+        <li>plan mode로 큰 작업 먼저 계획시키기</li>
+      </ul>
+    </div>
+    <div class="rd">
+      <div class="t">⏱ 하루</div>
+      <h3>나만의 자동화</h3>
+      <ul>
+        <li>자주 하는 작업을 Skill로 저장</li>
+        <li>Hook으로 저장 시 자동 포맷·검사</li>
+        <li>예약 작업으로 매일 아침 브리핑 받기</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===== METHODOLOGY BAND ===== -->
+<div class="mband">
+  <div class="wrap reveal">
+    <div class="mt">여기서부터 · 잘 쓰는 법 (방법론)</div>
+    <h2>기능을 아는 것과, <span style="color:var(--accent)">잘 쓰는 것</span>은 다르다</h2>
+    <p class="lead">위에서 본 5개 층은 '재료'다. 이제 그 재료를 <b style="color:var(--ink)">언제, 얼마나 꺼내 쓰느냐</b>의 문제. 관통하는 원칙 하나로 시작한다.</p>
+    <div class="princ">방법론은 미리 다 배우는 게 아니라, <b>통증이 생길 때 진통제처럼 하나씩</b> 꺼내 쓴다. 에이전트의 지능을 올리는 게 아니라, 매번 헤매지 않도록 <b>일하는 방식을 굳혀두는 것</b>이 전부다.</div>
+    <div class="subnav">
+      <a href="#mmap">🗺️ 전체 지도</a>
+      <a href="#painkiller">💊 진통제 원칙</a>
+      <a href="#enforce">⚖️ 권고 vs 강제</a>
+      <a href="#orch">🎼 오케스트레이션</a>
+    </div>
+  </div>
+</div>
+
+<!-- MAP: setting/using -->
+<section id="mmap" class="wrap">
+  <div class="reveal">
+    <div class="kicker">전체 지도</div>
+    <h2>6개 요소, <span style="color:var(--accent)">세팅과 사용</span>으로 한눈에</h2>
+    <p class="lead">요소들은 층위가 다르다. 오른쪽·아래로 갈수록 <b style="color:var(--ink)">나중에, 필요할 때</b> 꺼내는 것. 점을 눌러 각 요소의 '누가 세팅하고 어떻게 쓰이는지'를 보자.</p>
+  </div>
+  <div class="qwrap reveal">
+    <div class="qplane" id="qplane">
+      <svg viewBox="0 0 100 92" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="50" y1="6" x2="50" y2="86" stroke="#243150" stroke-width=".3" stroke-dasharray="1.5 1.5"/>
+        <line x1="8" y1="46" x2="92" y2="46" stroke="#243150" stroke-width=".3" stroke-dasharray="1.5 1.5"/>
+      </svg>
+      <span class="qaxis top">↑ 일찍 · 상시</span>
+      <span class="qaxis bot">나중에 · 필요할 때 ↓</span>
+      <span class="qaxis lft">수동으로 지목 ←</span>
+      <span class="qaxis rgt">→ 자동으로 작동</span>
+      <div id="qdots"></div>
+    </div>
+    <div class="card qcard" id="qcard"></div>
+  </div>
+</section>
+
+<!-- PAINKILLER -->
+<section id="painkiller" style="background:linear-gradient(180deg,transparent,var(--bg2),transparent)">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">진통제 원칙</div>
+      <h2>아프기 전에 다음 단계로 <span style="color:var(--accent)">가지 마라</span></h2>
+      <p class="lead">한꺼번에 다 세팅하면 오히려 느려진다. 딱 이 3단계 사다리로 충분하다 — 다음 칸은 '통증'이 생겼을 때만.</p>
+    </div>
+    <div class="ladder reveal" id="ladder">
+      <div class="rung"><div class="rn">1</div><div class="rw">오늘</div><h4>CLAUDE.md 하나</h4><p>프로젝트 루트에 놓고 프로젝트 정보만 채운다. 이것만으로 효용의 <b style="color:var(--ink)">80%</b>.</p></div>
+      <div class="rung"><div class="rn">2</div><div class="rw">저절로 시작됨</div><h4>실수하면 규칙 한 줄</h4><p>Claude가 실수하면 “재발 방지 규칙을 lessons.md에 적어” 한 문장. 파일이 <b style="color:var(--ink)">스스로 자란다</b>.</p></div>
+      <div class="rung"><div class="rn">3</div><div class="rw">무인 작업 필요 시에만</div><h4>PRD + 루프</h4><p>성공을 자동 판정할 수 있는 큰 작업이 생겼을 때만. 그전엔 <b style="color:var(--ink)">필요 없다</b>.</p></div>
+    </div>
+    <div class="cherny reveal">📌 Boris Cherny(Claude Code 창시자)의 <b>~100줄 CLAUDE.md가 남의 800줄을 이긴다.</b> 그 100줄은 전부 실제로 겪은 문제에서 나왔기 때문. “혹시 몰라서” 넣는 줄은 금지 — 안 쓰는 지침은 컨텍스트를 오염시켜 오히려 멍청해진다.</div>
+
+    <div class="reveal" style="margin-top:44px">
+      <h3>통증 → 처방 대응표</h3>
+      <p style="font-size:14px;color:var(--sub);margin-top:8px;max-width:760px">지금 겪는 '통증'을 누르면, 딱 맞는 '처방'과 어떤 요소를 꺼낼지 알려준다.</p>
+      <div class="rxwrap">
+        <div class="painlist" id="painlist"></div>
+        <div class="rxcard" id="rxcard"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RECOMMEND VS ENFORCE -->
+<section id="enforce" class="wrap">
+  <div class="reveal">
+    <div class="kicker">권고 vs 강제</div>
+    <h2>부탁과 <span style="color:var(--accent)">강제</span>는 다르다</h2>
+    <p class="lead">CLAUDE.md 문장은 에이전트에게 주는 <b style="color:var(--ink)">부탁</b> — 대개 따르지만 가끔 건너뛴다. 훅은 시스템이 그 시점에 명령을 <b style="color:var(--ink)">직접 실행</b> — 잊거나 생략이 불가능하다. 같은 지시를 10번 돌려보자.</p>
+  </div>
+  <div class="enfwrap reveal">
+    <div class="lane rec">
+      <h4>📜 CLAUDE.md — 권고</h4>
+      <div class="lsub">“저장하면 포맷해줘”라고 <b>적어둔</b> 규칙. 대체로 따르지만 100%는 아니다.</div>
+      <div class="dots10" id="recDots"></div>
+      <div class="tally" id="recTally">대기 중…</div>
+    </div>
+    <div class="lane enf">
+      <h4>🪝 훅 — 강제</h4>
+      <div class="lsub">“저장 직후 포맷 실행”을 <b>설정에 건</b> 규칙. 시스템이 매번 직접 실행한다.</div>
+      <div class="dots10" id="enfDots"></div>
+      <div class="tally" id="enfTally">대기 중…</div>
+    </div>
+  </div>
+  <div style="text-align:center;margin-top:22px" class="reveal">
+    <button class="enfbtn" id="enfRun">▶ 10번 실행해보기</button>
+  </div>
+  <div class="note reveal" style="margin-top:22px">💡 그래서 대부분은 CLAUDE.md(유연함)로 충분하고, <b>정말 예외가 있으면 안 되는 소수의 동작</b>(예: 커밋 전 반드시 테스트)만 훅으로 박는다. 훅을 남발하면 유연성이 사라진다.</div>
+</section>
+
+<!-- ORCHESTRATION -->
+<section id="orch" style="background:linear-gradient(180deg,transparent,var(--bg2),transparent)">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">오케스트레이션</div>
+      <h2>에이전트 하나로 안 될 때, <span style="color:var(--accent)">지휘</span>한다</h2>
+      <p class="lead">한 에이전트가 막히는 순간은 둘이다 — 맥락이 차서 멍청해지거나, 자기 결과를 스스로 냉정히 비판 못하거나. 일을 쪼개거나 역할을 분리해 푼다. 패턴을 눌러보자.</p>
+    </div>
+    <div class="reveal">
+      <div class="orq" id="orq"></div>
+      <div class="ordetail" id="orDetail"></div>
+    </div>
+
+    <div class="reveal" style="margin-top:38px">
+      <h3>대표 프레임워크 (대부분 앱이 아니라 코드)</h3>
+      <table class="frtable">
+        <thead><tr><th>프레임워크</th><th>방식</th><th>특징</th><th>언제</th></tr></thead>
+        <tbody>
+          <tr><td>LangGraph</td><td>방향 그래프(상태 기계)</td><td>정밀 통제·감사·롤백. <b>보일러플레이트 많음</b></td><td>순환·분기·재시도·사람 승인이 얽힌 프로덕션</td></tr>
+          <tr><td>CrewAI</td><td>역할 기반 크루</td><td>코드가 영어처럼 읽힘. 토큰 ~18% 오버헤드</td><td>역할이 또렷이 나뉘는 빠른 프로토타입</td></tr>
+          <tr><td>AutoGen (AG2)</td><td>대화형 GroupChat</td><td>에이전트끼리 토론하며 다듬음</td><td>에이전트 간 대화로 푸는 문제</td></tr>
+          <tr><td>Claude Agent SDK</td><td>Claude Code 실행 루프</td><td>훅·MCP·스킬·서브에이전트 그대로. <b>Anthropic 네이티브</b></td><td>Claude Code에서 프로그램으로 확장할 때</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="abstain reveal">🧭 <b>철칙은 절제다.</b> 단일 에이전트 루프로 시작 → 실패 유형을 측정 → 분업이 그 실패를 <b>실제로 고칠 때만</b> 다중 에이전트로 승격. 좋은 시스템을 만드는 팀은 가장 영리한 구조가 아니라, 단순하게 시작해 데이터가 요구할 때만 복잡성을 더한 팀이다. 개인 작업엔 대개 불필요 — Cowork·Code 내장 오케스트레이션(서브에이전트, /batch)이 이미 커버한다.</div>
+  </div>
+</section>
+
+<footer class="wrap">
+  <p><a href="index.html">← 전체 개요로 돌아가기</a></p>
+  <p style="margin-top:10px">이어서 보기: <a href="openai.html">OpenAI</a> · <a href="gemini.html">Gemini</a> · <a href="opensource.html">오픈소스</a> — 같은 깊이의 심층 페이지.</p>
+  <p style="margin-top:8px">2026년 7월 기준. 명령·설정은 버전에 따라 바뀔 수 있으니 공식 문서로 최신값 확인 권장.</p>
+</footer>
+
+<script>
+/* ===== product map ===== */
+const PRODUCTS = [
+  {ic:"💬",h:"Claude 앱",who:"누구나 · 입문",p:"브라우저·모바일·데스크톱 채팅. 질문·초안·아이디어. Artifacts로 문서·코드 결과물도 바로.",go:"claude.ai 에서 바로 시작"},
+  {ic:"🗂️",h:"Cowork",who:"비개발 업무 자동화",p:"내 컴퓨터 폴더에 접근해 파일을 읽고·고치고·만든다. 다단계 작업과 하위 에이전트 조율까지. 2026년 4월 정식 출시.",go:"데스크톱 앱 → 폴더 연결"},
+  {ic:"⌨️",h:"Claude Code",who:"개발자 · 터미널",p:"코드베이스를 읽고 명령을 실행하고 git을 다루는 에이전트형 코딩 도구. MCP·Skills·Hooks·Subagents의 본진.",go:"$ npm i -g @anthropic-ai/claude-code"},
+  {ic:"🧰",h:"API · Agent SDK",who:"개발자 · 제품화",p:"Claude를 내 서비스에 내장. 직접 에이전트를 설계하고 도구를 붙인다. (이 페이지도 그 위에서 동작)",go:"docs.claude.com 참고"},
+  {ic:"🔌",h:"Plugins",who:"팀 · 배포",p:"MCP·스킬·도구를 묶은 설치형 번들. 마켓플레이스로 팀에 한 번에 배포·공유.",go:"Cowork·Code에서 설치"},
+  {ic:"⏰",h:"예약 작업",who:"반복 업무",p:"'매일 아침 6시 브리핑'처럼 정해진 시각/주기로 자동 실행. 한 번 만들고 계속.",go:"\"매일 아침 ~ 해줘\" 라고 요청"}
+];
+const pm=document.getElementById('pmap');
+PRODUCTS.forEach(p=>{
+  const d=document.createElement('div'); d.className='prod';
+  d.innerHTML=`<div class="pi">${p.ic}</div><h3>${p.h}</h3><div class="who">${p.who}</div><p>${p.p}</p><span class="go">${p.go}</span>`;
+  pm.appendChild(d);
+});
+
+/* ===== 5 layers ===== */
+const LAYERS = [
+  {ic:"📜",t:"CLAUDE.md",s:"프로젝트의 헌법",role:"맥락 · 규칙",
+   desc:"매 세션 가장 먼저 읽는 '이 프로젝트는 이렇게 동작한다' 문서. 컨벤션·명령·금기를 적어두면 매번 다시 설명할 필요가 없다. <code style='font-family:var(--m)'>/init</code>으로 초안 생성, <code style='font-family:var(--m)'>/memory</code>로 다듬기.",
+   fn:"CLAUDE.md",
+   code:`<span class="c-cm"># 프로젝트 규칙</span>
+- 패키지 매니저는 <span class="c-str">pnpm</span> 사용 (npm 금지)
+- 테스트: <span class="c-fn">pnpm test</span> / 빌드: <span class="c-fn">pnpm build</span>
+- 컴포넌트는 <span class="c-str">src/components</span> 에, 파일명은 PascalCase
+- 커밋 메시지는 한국어, conventional commits 형식
+
+<span class="c-cm">## 하지 말 것</span>
+- .env 파일을 절대 수정하지 말 것
+- 임의로 의존성을 추가하지 말 것 (먼저 물어볼 것)`,
+   note:"먼저 적어두는 한 줄이, 나중에 잘못된 결과 10번을 막는다."},
+
+  {ic:"🔌",t:"MCP",s:"외부 도구로 난 콘센트",role:"연결",
+   desc:"Model Context Protocol. 노션·GitHub·DB·Slack 같은 외부 도구·데이터를 '표준 플러그'로 연결하는 개방형 규격. 한 번 꽂으면 그 도구의 기능이 에이전트의 손에 들어온다.",
+   fn:"터미널",
+   code:`<span class="c-cm"># 원격 MCP 서버 연결 (예: GitHub)</span>
+<span class="c-fn">$ claude mcp add</span> --transport http github \\
+    https://api.githubcopilot.com/mcp/
+
+<span class="c-cm"># 인증 헤더가 필요한 경우</span>
+<span class="c-fn">$ claude mcp add</span> --transport http api \\
+    https://api.example.com/mcp/ \\
+    --header <span class="c-str">"Authorization: Bearer \$TOKEN"</span>
+
+<span class="c-cm"># 연결된 서버 관리</span>
+<span class="c-fn">/mcp</span>`,
+   note:"Cowork에서는 커넥터 형태로, 클릭 몇 번이면 같은 일을 한다.",
+   chips:["노션","GitHub","Slack","Google Drive","Zapier","데이터베이스"]},
+
+  {ic:"🧩",t:"Skills",s:"재사용 가능한 작업 레시피",role:"반복 절차",
+   desc:"자주 하는 작업의 '설명서 + 스크립트'를 폴더로 저장. 관련 요청이 오면 Claude가 알아서 꺼내 쓴다. 문서·엑셀·PDF 생성처럼 정해진 절차에 특히 강력.",
+   fn:"skills/weekly-report/SKILL.md",
+   code:`<span class="c-pun">---</span>
+<span class="c-key">name</span>: weekly-report
+<span class="c-key">description</span>: <span class="c-str">주간 업무 데이터를 모아 표준 양식의
+  주간보고서로 작성. '주간보고','weekly report' 요청 시 사용.</span>
+<span class="c-pun">---</span>
+
+<span class="c-cm"># 주간보고서 작성 절차</span>
+1. 이번 주 완료 항목을 수집한다
+2. <span class="c-str">templates/report.md</span> 양식을 따른다
+3. <span class="c-fn">scripts/build.py</span> 를 실행해 docx로 변환한다`,
+   note:"description을 잘 써야 Claude가 '언제 이 스킬을 쓸지' 정확히 판단한다."},
+
+  {ic:"🪝",t:"Hooks",s:"자동으로 걸리는 안전장치",role:"자동화 · 강제",
+   desc:"특정 시점(도구 사용 전/후, 세션 시작 등)에 <b>항상</b> 실행되는 명령. 저장 후 자동 포맷, 위험한 변경 차단, 규칙 강제 등 결정적(deterministic) 통제를 건다. <code style='font-family:var(--m)'>.claude/settings.json</code>에 정의.",
+   fn:".claude/settings.json",
+   code:`<span class="c-pun">{</span>
+  <span class="c-key">"hooks"</span>: <span class="c-pun">{</span>
+    <span class="c-key">"PostToolUse"</span>: <span class="c-pun">[{</span>
+      <span class="c-key">"matcher"</span>: <span class="c-str">"Edit|Write"</span>,
+      <span class="c-key">"hooks"</span>: <span class="c-pun">[{</span>
+        <span class="c-key">"type"</span>: <span class="c-str">"command"</span>,
+        <span class="c-key">"command"</span>: <span class="c-str">"prettier --write \$CLAUDE_FILE_PATH"</span>
+      <span class="c-pun">}]</span>
+    <span class="c-pun">}]</span>
+  <span class="c-pun">}</span>
+<span class="c-pun">}</span>
+<span class="c-cm">// 파일을 고칠 때마다 자동으로 포맷을 맞춘다</span>`,
+   note:"PreToolUse 훅은 도구 실행을 allow / deny / ask로 가로챌 수 있어 안전장치로 강력.",
+   chips:["PreToolUse","PostToolUse","UserPromptSubmit","SessionStart","Stop","SubagentStop"]},
+
+  {ic:"👥",t:"Subagents",s:"일을 나눠 맡는 보조팀",role:"위임 · 병렬",
+   desc:"독립된 맥락 창을 가진 보조 에이전트. 조사·검토 같은 곁가지를 위임해 본체의 맥락을 깨끗하게 유지하고, 여러 일을 병렬로 처리한다. <code style='font-family:var(--m)'>.claude/agents/</code>에 정의, <code style='font-family:var(--m)'>/agents</code>로 관리.",
+   fn:".claude/agents/code-reviewer.md",
+   code:`<span class="c-pun">---</span>
+<span class="c-key">name</span>: code-reviewer
+<span class="c-key">description</span>: <span class="c-str">코드 변경을 검토해 버그·보안 이슈를 찾는다</span>
+<span class="c-key">tools</span>: Read, Grep, Bash
+<span class="c-key">model</span>: sonnet
+<span class="c-pun">---</span>
+
+너는 꼼꼼한 코드 리뷰어다. 변경된 파일을 읽고
+버그·보안 취약점·스타일 위반을 찾아 우선순위와 함께
+요약하라. 직접 수정하지 말고 보고만 한다.`,
+   note:"각 subagent는 새 맥락 창 + 자체 도구 허용목록·모델을 가진다. /tasks로 진행 상황 확인.",
+   chips:["/agents","/tasks","독립 맥락","병렬 실행"]}
+];
+const stack=document.getElementById('stack'), detail=document.getElementById('layerDetail');
+LAYERS.forEach((L,i)=>{
+  const el=document.createElement('div'); el.className='layer'+(i===0?' on':''); el.dataset.i=i;
+  el.innerHTML=`<div class="lic">${L.ic}</div><div><b>${L.t}</b><span>${L.s}</span></div>`;
+  el.addEventListener('click',()=>showLayer(i));
+  stack.appendChild(el);
+  const d=document.createElement('div'); d.className='detail'+(i===0?' on':''); d.dataset.i=i;
+  d.innerHTML=`<div class="card">
+     <span class="role">${L.role}</span>
+     <h3>${L.t} <span style="color:var(--mut);font-weight:500;font-size:15px">· ${L.s}</span></h3>
+     <p class="dsub">${L.desc}</p>
+     <div class="code"><div class="ch"><span class="dots"><i></i><i></i><i></i></span><span class="fn">${L.fn}</span></div><pre><code>${L.code}</code></pre></div>
+     ${L.chips?`<div class="chips">${L.chips.map(c=>`<span>${c}</span>`).join('')}</div>`:''}
+     <div class="note">💡 ${L.note}</div>
+   </div>`;
+  detail.appendChild(d);
+});
+function showLayer(i){
+  document.querySelectorAll('.layer').forEach(x=>x.classList.toggle('on', +x.dataset.i===i));
+  document.querySelectorAll('.detail').forEach(x=>x.classList.toggle('on', +x.dataset.i===i));
+}
+
+/* ===== scenarios ===== */
+const SCENES = {
+  code:{label:"⌨️ Claude Code", prompt:'"결제 모듈에 쿠폰 할인 기능 추가해줘"',
+    steps:[
+      {ic:"📜",h:"CLAUDE.md 읽기",p:"프로젝트 규칙·컨벤션을 먼저 파악한다."},
+      {ic:"🗺️",h:"계획 세우기 (plan mode)",p:"건드릴 파일과 순서를 먼저 제시 → 승인받고 시작."},
+      {ic:"✏️",h:"코드 작성",p:"할인 로직과 검증을 추가. <code>checkout.ts</code>"},
+      {ic:"👥",h:"리뷰 위임",p:"code-reviewer 서브에이전트로 변경 검토. (Subagents)"},
+      {ic:"🪝",h:"자동 포맷·테스트",p:"저장 시 Hook이 포맷+테스트 실행. 실패 시 수정 루프."},
+      {ic:"📦",h:"커밋",p:"규칙에 맞춘 한국어 커밋 메시지로 정리."}
+    ]},
+  cowork:{label:"🗂️ Cowork", prompt:'"이 폴더 영수증들 정리해서 월별 지출 엑셀 만들어줘"',
+    steps:[
+      {ic:"📂",h:"폴더 읽기",p:"연결된 폴더의 PDF 목록을 파악한다."},
+      {ic:"🔢",h:"데이터 추출",p:"각 영수증에서 날짜·금액·항목을 뽑는다."},
+      {ic:"🧩",h:"엑셀 Skill 호출",p:"표·차트가 든 xlsx를 만드는 스킬을 자동으로 꺼내 쓴다."},
+      {ic:"📊",h:"집계·차트",p:"월별 합계와 추이 차트를 생성한다."},
+      {ic:"📁",h:"내 폴더에 저장",p:"결과 파일을 바로 열 수 있게 건넨다."}
+    ]},
+  skill:{label:"🧩 Skill 만들기", prompt:'"매번 하는 회의록 정리, 스킬로 만들어줘"',
+    steps:[
+      {ic:"🗣️",h:"절차 설명",p:"내가 평소 하는 정리 방식을 한 번 알려준다."},
+      {ic:"📝",h:"SKILL.md 작성",p:"name·description과 단계를 담은 설명서를 만든다."},
+      {ic:"🛠️",h:"스크립트 첨부",p:"필요하면 변환용 스크립트도 폴더에 함께 넣는다."},
+      {ic:"🔁",h:"이후 자동 호출",p:"다음부턴 '회의록 정리'만 말해도 스킬이 작동."}
+    ]}
+};
+const sceneTabs=document.getElementById('sceneTabs'); let curScene='code', sceneTimers=[];
+Object.entries(SCENES).forEach(([k,s],i)=>{
+  const b=document.createElement('button'); b.textContent=s.label; b.className=i===0?'on':''; b.dataset.k=k;
+  b.addEventListener('click',()=>{curScene=k; document.querySelectorAll('#sceneTabs button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); playScene();});
+  sceneTabs.appendChild(b);
+});
+document.getElementById('sceneReplay').addEventListener('click',playScene);
+function playScene(){
+  sceneTimers.forEach(clearTimeout); sceneTimers=[];
+  const s=SCENES[curScene];
+  document.getElementById('scenePrompt').textContent=s.prompt;
+  const cont=document.getElementById('sceneSteps');
+  cont.innerHTML=s.steps.map(st=>`<div class="pstep"><div class="pdot">${st.ic}</div><div class="pl"><h5>${st.h}</h5><p>${st.p}</p></div></div>`).join('');
+  cont.querySelectorAll('.pstep').forEach((el,idx)=>sceneTimers.push(setTimeout(()=>el.classList.add('show'),350+idx*650)));
+}
+
+/* ===== tips ===== */
+const TIPS = [
+  {e:"🗺️",h:"먼저 계획시켜라 (Plan Mode)",p:"큰 작업은 바로 코드부터 짜게 하지 말고, 계획을 먼저 받아 승인하라. 엉뚱한 방향으로 한참 가는 걸 막는다."},
+  {e:"📜",h:"CLAUDE.md에 규칙을 박아라",p:"매번 설명하는 컨벤션·금기를 한 곳에. 결과의 일관성이 확 올라간다. <code>/init</code>으로 시작."},
+  {e:"⚡",h:"작업 난이도에 맞게 effort 조절",p:"복잡한 문제엔 높은 사고 수준(<code>/effort</code>)을, 단순 작업엔 낮게. 속도와 품질의 균형."},
+  {e:"🧹",h:"맥락을 깨끗하게 유지",p:"곁가지 조사는 서브에이전트에 위임해 본체 대화를 어지럽히지 마라. 긴 세션일수록 효과가 크다."},
+  {e:"🪝",h:"검증을 사람이 아닌 Hook에 맡겨라",p:"'저장 시 항상 포맷·테스트'처럼 반복 점검은 훅으로 자동화. 잊어버릴 일이 없어진다."},
+  {e:"🔁",h:"두 번 한 일은 Skill로",p:"같은 작업을 두 번 했다면 세 번째는 스킬로. 한 번 만들면 계속 재사용된다."}
+];
+const tipsEl=document.getElementById('tips');
+TIPS.forEach(t=>{
+  const d=document.createElement('div'); d.className='tip';
+  d.innerHTML=`<h4><span class="te">${t.e}</span>${t.h}</h4><p>${t.p}</p>`;
+  tipsEl.appendChild(d);
+});
+
+/* ===== reveal + scene autostart ===== */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in');}),{threshold:.15});
+document.querySelectorAll('.reveal').forEach(r=>io.observe(r));
+const watch=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)playScene();}),{threshold:.3});
+watch.observe(document.getElementById('scene'));
+
+/* ===== quadrant map ===== */
+const MAP=[
+  {ic:"📜",t:"지침 파일",x:.45,y:.10,def:"에이전트가 어떻게 일할지 적어둔 자연어 문서.",set:"사람이 작성",use:"자동 로드(CLAUDE.md) 또는 지목",when:"오늘 당장. 효용의 80%를 여기서 얻는다."},
+  {ic:"🧩",t:"스킬",x:.82,y:.30,def:"특정 작업의 전문 매뉴얼(SKILL.md). 필요할 때만 로드된다.",set:"사람이 1회 (Claude가 도움)",use:"에이전트가 자동으로 꺼내 씀",when:"반복 설명이 지겨워지는 순간이 신호."},
+  {ic:"🔌",t:"MCP",x:.78,y:.48,def:"외부 서비스·데이터로 나가는 표준 연결 통로.",set:"사람이 1회 (인증 필요)",use:"연결 후 필요할 때 자동",when:"에이전트가 자기 힘으로 못 닿는 데이터가 필요할 때."},
+  {ic:"🪝",t:"훅",x:.88,y:.60,def:"특정 시점에 무조건 실행되는 규칙(설정에 적는 한 덩어리).",set:"사람이 설정에 1회",use:"자동 발동 (강제)",when:"정말 예외가 있으면 안 되는 소수 동작에만."},
+  {ic:"🔁",t:"루프 / 하네스",x:.28,y:.76,def:"무인 반복 작업의 구조. 모델을 감싼 환경을 설계한다.",set:"사람이 작업 목록 작성",use:"명령으로 실행",when:"성공을 자동 판정할 수 있는 큰 작업."},
+  {ic:"🎼",t:"오케스트레이션",x:.58,y:.92,def:"여러 에이전트·단계를 지휘하는 한 층 위의 설계.",set:"대부분 도구가 대신함",use:"큰 시스템에서만",when:"에이전트 하나로 도저히 안 되는 대형 시스템 (그때 가서)."}
+];
+const qdots=document.getElementById('qdots');
+MAP.forEach((m,i)=>{
+  const d=document.createElement('div'); d.className='qdot'+(i===0?' on':''); d.dataset.i=i;
+  d.style.left=(10+m.x*80)+'%'; d.style.top=(10+m.y*78)+'%';
+  d.innerHTML=`<div class="qb">${m.ic}</div><div class="ql">${m.t}</div>`;
+  d.addEventListener('click',()=>showMap(i)); qdots.appendChild(d);
+});
+function showMap(i){
+  document.querySelectorAll('.qdot').forEach(x=>x.classList.toggle('on',+x.dataset.i===i));
+  const m=MAP[i];
+  document.getElementById('qcard').innerHTML=`<div class="qhead"><div class="qi">${m.ic}</div><h3>${m.t}</h3></div>
+    <p class="qdef">${m.def}</p>
+    <div class="qrow"><div class="qk">세팅 · 누가</div><div class="qv">${m.set}</div></div>
+    <div class="qrow"><div class="qk">사용 · 어떻게</div><div class="qv">${m.use}</div></div>
+    <div class="qwhen">🕒 <b>언제:</b> ${m.when}</div>`;
+}
+showMap(0);
+
+/* ===== ladder reveal ===== */
+const ladderIO=new IntersectionObserver(es=>es.forEach(e=>{
+  if(e.isIntersecting){[...document.querySelectorAll('#ladder .rung')].forEach((r,i)=>setTimeout(()=>r.classList.add('in'),i*260)); ladderIO.disconnect();}
+}),{threshold:.4});
+ladderIO.observe(document.getElementById('ladder'));
+
+/* ===== pain -> prescription ===== */
+const PAINS=[
+  {e:"🔁",p:"같은 지시를 세션마다 반복",rx:"CLAUDE.md에 한 줄 추가",el:"지침 파일"},
+  {e:"🐛",p:"Claude가 같은 실수를 또 함",rx:"“lessons.md에 규칙 추가해” 한 문장",el:"지침 파일"},
+  {e:"😮‍💨",p:"특정 작업 설명이 반복돼 지겨움",rx:"그 작업을 스킬로 분리",el:"스킬"},
+  {e:"🥴",p:"긴 세션에서 점점 멍청해짐",rx:"새 세션 시작 · 조사는 서브에이전트로",el:"오케스트레이션"},
+  {e:"🔒",p:"에이전트가 못 닿는 데이터가 필요",rx:"MCP 연결",el:"MCP"},
+  {e:"⚠️",p:"이 동작만은 매번 100% 강제해야 함",rx:"훅으로 박기",el:"훅"},
+  {e:"🤖",p:"성공 판정 가능한 큰 작업을 무인으로",rx:"PRD + 루프",el:"루프 / 하네스"},
+  {e:"🏗️",p:"하나로는 안 되는 대형 시스템",rx:"오케스트레이션 (그때 가서)",el:"오케스트레이션"}
+];
+const painlist=document.getElementById('painlist');
+PAINS.forEach((p,i)=>{
+  const b=document.createElement('button'); b.className='pain'+(i===0?' on':''); b.dataset.i=i;
+  b.innerHTML=`<span class="pemo">${p.e}</span><span>${p.p}</span>`;
+  b.addEventListener('click',()=>showRx(i)); painlist.appendChild(b);
+});
+function showRx(i){
+  document.querySelectorAll('.pain').forEach(x=>x.classList.toggle('on',+x.dataset.i===i));
+  const p=PAINS[i];
+  document.getElementById('rxcard').innerHTML=`<div class="rxflow">
+      <div class="rxbox pn"><div class="rl">통증</div><div class="rtxt">${p.p}</div></div>
+      <div class="rxarrow">→</div>
+      <div class="rxbox rx"><div class="rl">처방</div><div class="rtxt">${p.rx}</div></div>
+    </div>
+    <div class="rxel">꺼낼 요소 · <b>${p.el}</b></div>`;
+}
+showRx(0);
+
+/* ===== recommend vs enforce ===== */
+function buildDots(el){el.innerHTML='';const a=[];for(let i=0;i<10;i++){const d=document.createElement('div');d.className='d10';d.textContent=i+1;el.appendChild(d);a.push(d);}return a;}
+const recDots=buildDots(document.getElementById('recDots'));
+const enfDots=buildDots(document.getElementById('enfDots'));
+let enfRunning=false;
+function runEnforce(){
+  if(enfRunning)return; enfRunning=true;
+  const missSet=new Set(); while(missSet.size<2){missSet.add(Math.floor(Math.random()*10));}
+  recDots.forEach(d=>{d.className='d10';d.textContent='';});
+  enfDots.forEach(d=>{d.className='d10';d.textContent='';});
+  document.getElementById('recTally').textContent='실행 중…';
+  document.getElementById('enfTally').textContent='실행 중…';
+  let recHit=0;
+  for(let i=0;i<10;i++){
+    setTimeout(()=>{
+      if(missSet.has(i)){recDots[i].classList.add('miss');recDots[i].textContent='✗';}
+      else{recDots[i].classList.add('hit');recDots[i].textContent='✓';recHit++;}
+      enfDots[i].classList.add('hit');enfDots[i].textContent='✓';
+      if(i===9){
+        document.getElementById('recTally').innerHTML=`CLAUDE.md <b style="color:var(--warn)">${recHit}</b>/10 · 가끔 건너뜀`;
+        document.getElementById('enfTally').innerHTML=`훅 <b style="color:var(--good)">10</b>/10 · 항상 실행`;
+        enfRunning=false;
+      }
+    },220+i*230);
+  }
+}
+document.getElementById('enfRun').addEventListener('click',runEnforce);
+const enfIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){runEnforce();enfIO.disconnect();}}),{threshold:.45});
+enfIO.observe(document.getElementById('enforce'));
+
+/* ===== orchestration patterns ===== */
+const OD='<defs><marker id="ah" markerWidth="7" markerHeight="7" refX="5.5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#6ea8ff"/></marker></defs>';
+const B=(x,y,w,t,c)=>`<rect x="${x}" y="${y}" width="${w}" height="34" rx="8" fill="#131d34" stroke="${c||'#243150'}" stroke-width="1.5"/><text x="${x+w/2}" y="${y+21}" text-anchor="middle" fill="#eaf0ff" font-size="12" font-weight="600">${t}</text>`;
+const AR=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#6ea8ff" stroke-width="1.6" marker-end="url(#ah)"/>`;
+const PAT=[
+  {k:"chain",b:"프롬프트 체이닝",s:"한 출력을 다음 입력으로",tag:"순차",
+   d:"작업을 고정된 단계로 쪼개, 앞 단계의 결과를 뒤 단계에 넘긴다. 각 단계가 단순해져 품질이 오른다.",
+   ex:"예: 초안 → 다듬기 → 번역",
+   svg:`${OD}${B(6,58,74,'초안')}${AR(82,75,104,75)}${B(106,58,74,'다듬기')}${AR(182,75,204,75)}${B(206,58,74,'번역')}`},
+  {k:"route",b:"라우팅",s:"분류해 알맞은 곳으로",tag:"분기",
+   d:"들어온 요청을 먼저 분류한 뒤, 종류에 맞는 전용 처리로 보낸다. 만능 하나보다 전문화된 여러 갈래가 낫다.",
+   ex:"예: 문의 유형별로 다른 처리 경로",
+   svg:`${OD}${B(6,58,66,'입력')}${AR(74,75,98,75)}<polygon points="100,58 134,75 100,92 66,75" fill="#1d1410" stroke="#e08a5f" stroke-width="1.5" transform="translate(34,0)"/><text x="168" y="79" text-anchor="middle" fill="#eaf0ff" font-size="11" font-weight="600">분류</text>${AR(190,66,214,40)}${AR(190,75,214,75)}${AR(190,84,214,110)}${B(216,23,78,'경로 A')}${B(216,58,78,'경로 B')}${B(216,93,78,'경로 C')}`},
+  {k:"parallel",b:"병렬화",s:"독립 작업을 동시에",tag:"동시",
+   d:"서로 의존하지 않는 하위 작업을 동시에 돌리고 결과를 합친다. 속도가 크게 빨라진다. (Claude Code의 /batch)",
+   ex:"예: 여러 파일을 동시에 검토",
+   svg:`${OD}${B(6,58,60,'입력')}${AR(68,75,92,40)}${AR(68,75,92,75)}${AR(68,75,92,110)}${B(94,23,66,'워커1')}${B(94,58,66,'워커2')}${B(94,93,66,'워커3')}${AR(162,40,190,75)}${AR(162,75,190,75)}${AR(162,110,190,75)}${B(192,58,72,'합침')}`},
+  {k:"ow",b:"오케스트레이터-워커",s:"중앙이 쪼개 위임 후 종합",tag:"위임",
+   d:"중앙 지휘자가 과제를 동적으로 쪼개 일꾼(서브에이전트)에게 맡기고 결과를 종합한다. 본격 코딩 에이전트의 뼈대.",
+   ex:"예: 큰 기능을 하위 작업으로 분해해 위임",
+   svg:`${OD}${B(96,10,96,'오케스트레이터','#e08a5f')}${AR(120,44,96,66)}${AR(144,44,144,66)}${AR(168,44,192,66)}${B(64,66,60,'워커1')}${B(132,66,60,'워커2')}${B(200,66,60,'워커3')}${AR(94,100,132,120)}${AR(162,100,144,120)}${AR(224,100,168,120)}${B(96,120,96,'종합')}`},
+  {k:"eval",b:"평가자-최적화자",s:"만들고 · 비판하고 · 고침",tag:"루프",
+   d:"한 에이전트가 만들고, 다른 에이전트가 비판하면, 첫 에이전트가 수정한다. '자기 결과를 냉정히 못 보는' 문제를 역할 분리로 푼다.",
+   ex:"예: 초안 생성 + 리뷰어 관점 비판 반복",
+   svg:`${OD}${B(30,40,88,'생성자','#e08a5f')}${B(182,40,88,'평가자','#3ad29f')}${AR(120,50,180,50)}<text x="150" y="44" text-anchor="middle" fill="#9fb0d0" font-size="10">초안</text>${AR(180,68,120,68)}<text x="150" y="86" text-anchor="middle" fill="#9fb0d0" font-size="10">피드백</text>`}
+];
+const orq=document.getElementById('orq');
+PAT.forEach((p,i)=>{
+  const b=document.createElement('button'); b.className=i===0?'on':''; b.dataset.i=i;
+  b.innerHTML=`<b>${p.b}</b>${p.s}`; b.addEventListener('click',()=>showPat(i)); orq.appendChild(b);
+});
+function showPat(i){
+  document.querySelectorAll('#orq button').forEach(x=>x.classList.toggle('on',+x.dataset.i===i));
+  const p=PAT[i];
+  document.getElementById('orDetail').innerHTML=`<svg class="orsvg" viewBox="0 0 290 150">${p.svg}</svg>
+    <div><span class="otag">${p.tag}</span><h3>${p.b}</h3><p>${p.d}</p><div class="oex">${p.ex}</div></div>`;
+}
+showPat(0);
+
+/* ===== (입문) 챗봇 vs 에이전트 ===== */
+const VSDATA={
+  bot:{html:`<div class="bubble">좋은 방법을 알려드릴게요! ① 영수증을 한 폴더에 모으세요 ② 스캔 앱으로 글자를 추출하세요 ③ 엑셀을 열어 날짜·항목·금액 열을 만드세요 ④ 한 건씩 입력하세요 ⑤ SUM 함수로 합계, 피벗 테이블로 월별 집계를 만드세요.</div><div class="note" style="margin-top:14px">📌 <b>방법은 알려줬지만, 실행은 전부 내 몫.</b> 30분짜리 숙제가 그대로 남는다.</div>`},
+  agent:{steps:[
+    {ic:"📂",h:"폴더를 직접 연다",p:"연결된 폴더에서 영수증 23건 발견."},
+    {ic:"🔢",h:"내용을 직접 읽는다",p:"각 파일에서 날짜·가맹점·금액 추출. 사진 영수증은 글자 인식으로."},
+    {ic:"📊",h:"결과물을 직접 만든다",p:"월별 집계표 + 차트가 든 <code>지출.xlsx</code> 생성."},
+    {ic:"✅",h:"보고한다",p:"“완성했어요. 식비가 전체의 42%로 가장 컸어요.”"}
+  ],note:`📌 <b>내가 한 일: 지시 1번, 승인 1~2번.</b> 결과물이 내 폴더에 생긴다.`}
+};
+const vsPanel=document.getElementById('vsPanel'); let vsTimers=[];
+function showVS(k){
+  vsTimers.forEach(clearTimeout); vsTimers=[];
+  document.querySelectorAll('.vstabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===k));
+  const d=VSDATA[k];
+  if(d.html){vsPanel.innerHTML=d.html;return;}
+  vsPanel.innerHTML=d.steps.map(s=>`<div class="pstep"><div class="pdot">${s.ic}</div><div class="pl"><h5>${s.h}</h5><p>${s.p}</p></div></div>`).join('')+`<div class="note" style="margin-top:14px">${d.note}</div>`;
+  vsPanel.querySelectorAll('.pstep').forEach((el,i)=>vsTimers.push(setTimeout(()=>el.classList.add('show'),200+i*550)));
+}
+document.querySelectorAll('.vstabs button').forEach(b=>b.addEventListener('click',()=>showVS(b.dataset.v)));
+showVS('bot');
+
+/* ===== (입문) 에이전트 루프 애니메이션 ===== */
+const LOOPSEQ=[
+  [0,'지시 접수 — “영수증 정리해서 표로 만들어줘”'],
+  [1,'생각 — 먼저 폴더에 뭐가 있는지 봐야겠다'],
+  [2,'행동 — 폴더 읽기 도구 실행'],
+  [3,'확인 — 23건 발견. 그중 3건은 사진이라 글자를 못 읽었다'],
+  [1,'다시 생각 — 사진은 글자 인식 도구로 읽자 (스스로 경로 수정)'],
+  [2,'행동 — 사진에서 날짜·금액 추출'],
+  [3,'확인 — 전부 확보. 합계 검산도 일치'],
+  [4,'완료 — 지출.xlsx 전달 ✓ (사람은 지시와 승인만 했다)']
+];
+const lnodes=[...document.querySelectorAll('.lnode')], loopstat=document.getElementById('loopstat');
+let loopIdx=0, loopTimer=null;
+function loopTick(){
+  const [n,txt]=LOOPSEQ[loopIdx];
+  lnodes.forEach(el=>el.classList.toggle('on',+el.dataset.i===n));
+  loopstat.textContent=txt;
+  loopIdx=(loopIdx+1)%LOOPSEQ.length;
+  loopTimer=setTimeout(loopTick, loopIdx===0?2800:1700);
+}
+const loopIO=new IntersectionObserver(es=>es.forEach(e=>{
+  if(e.isIntersecting){if(!loopTimer)loopTick();}
+  else{clearTimeout(loopTimer);loopTimer=null;}
+}),{threshold:.3});
+loopIO.observe(document.querySelector('.loopwrap'));
+
+/* ===== (입문) 용어 사전 ===== */
+const GLOSS=[
+  {t:"LLM",d:"글을 읽고 다음에 올 말을 예측하는 <b>언어 모델</b>. 에이전트의 두뇌다. Claude·GPT·Gemini 전부 LLM이다."},
+  {t:"프롬프트",d:"AI에게 주는 <b>지시문</b>. “뭘, 어떤 기준으로, 어떤 형태로”가 들어갈수록 결과가 좋아진다."},
+  {t:"토큰",d:"AI가 글을 세는 단위(한글 약 1~2자에 해당). <b>요금·사용량·기억 한계</b>가 전부 토큰으로 계산된다."},
+  {t:"컨텍스트 창",d:"한 번에 기억할 수 있는 <b>작업대의 크기</b>. 대화가 길어져 작업대가 넘치면 오래된 것부터 밀려난다 — 긴 세션에서 갑자기 멍청해지는 이유."},
+  {t:"MCP",d:"노션·깃허브·DB 같은 외부 도구를 꽂는 <b>표준 콘센트</b>. Anthropic이 공개했고 지금은 OpenAI·Google도 함께 쓰는 업계 표준이 됐다."},
+  {t:"스킬",d:"자주 하는 작업의 <b>저장된 레시피</b>(절차서 + 스크립트). 관련 요청이 오면 에이전트가 알아서 꺼내 쓴다."},
+  {t:"훅",d:"정해진 시점에 <b>무조건 실행되는 자동 장치</b>. ‘파일 고치면 반드시 검사’처럼 예외가 있으면 안 되는 일에 건다."},
+  {t:"서브에이전트",d:"본체 에이전트가 부리는 <b>보조 에이전트</b>. 조사·검토 같은 곁가지를 맡겨 본체의 작업대(컨텍스트)를 깨끗하게 유지한다."}
+];
+const gchips=document.getElementById('gchips'), gcard=document.getElementById('gcard');
+GLOSS.forEach((g,i)=>{
+  const b=document.createElement('button'); b.textContent=g.t; b.dataset.i=i; if(i===0)b.classList.add('on');
+  b.addEventListener('click',()=>showGloss(i)); gchips.appendChild(b);
+});
+function showGloss(i){
+  document.querySelectorAll('.gchips button').forEach(x=>x.classList.toggle('on',+x.dataset.i===i));
+  gcard.innerHTML=`<b>${GLOSS[i].t}</b> — ${GLOSS[i].d}`;
+}
+showGloss(0);
+
+/* ===== (직접 해보기) 스타터 프롬프트 ===== */
+const STARTERS=[
+  {t:"① 관찰만 — 가장 안전",p:"이 폴더에 어떤 파일들이 있는지 종류별로 정리해서 알려줘.\n파일을 옮기거나 고치지는 마.",x:"읽기만 한다. <b>아무것도 바뀌지 않으니</b> 부담 없는 첫 실행."},
+  {t:"② 계획 → 승인 연습",p:"이 폴더의 파일들을 종류별 하위 폴더로 정리해줘.\n옮기기 전에 계획을 먼저 보여주고 내 승인을 받아.",x:"계획 → 승인 → 실행. <b>허락을 구하며 멈추는 순간</b>을 직접 본다."},
+  {t:"③ 결과물 만들기",p:"이 폴더의 문서들을 읽고, 핵심만 담은 한 장짜리 요약을\nsummary.docx 파일로 만들어서 저장해줘.",x:"폴더에 <b>새 파일이 생긴다</b> — ‘결과물을 만들어 오는’ 에이전트 체험."}
+];
+const startersEl=document.getElementById('starters');
+STARTERS.forEach(s=>{
+  const d=document.createElement('div'); d.className='copybox';
+  d.innerHTML=`<div class="cbh"><b>${s.t}</b><button type="button">복사</button></div><pre>${s.p}</pre><div class="cbx">→ ${s.x}</div>`;
+  d.querySelector('button').addEventListener('click',ev=>copyTxt(ev.currentTarget,s.p));
+  startersEl.appendChild(d);
+});
+function copyTxt(btn,txt){
+  const done=()=>{btn.textContent='복사됨 ✓';btn.classList.add('ok');setTimeout(()=>{btn.textContent='복사';btn.classList.remove('ok')},1600)};
+  const fb=()=>{const t=document.createElement('textarea');t.value=txt;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');done()}catch(e){}t.remove();};
+  if(navigator.clipboard){navigator.clipboard.writeText(txt).then(done).catch(fb);}else fb();
+}
+</script>
+</body>
+</html>

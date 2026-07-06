@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenAI 깊이 보기 — ChatGPT · Atlas · Codex · AGENTS.md · Agents SDK</title>
+<style>
+  :root{
+    --bg:#0a0e1a; --bg2:#0e1424; --panel:#121a2e; --panel2:#16203a;
+    --line:#243150; --ink:#eaf0ff; --sub:#9fb0d0; --mut:#6b7ba0;
+    --claude:#d97757; --gemini:#4d8bf0; --oss:#b46be0;
+    --accent:#16b995; --accent2:#6ea8ff; --good:#3ad29f; --warn:#f0b450;
+    --ondark:#04241b;
+    --code:#0c1426;
+    --r:18px; --rs:12px;
+    --f: "Pretendard", -apple-system, "Apple SD Gothic Neo", "Segoe UI", system-ui, sans-serif;
+    --m: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html{scroll-behavior:smooth}
+  body{background:radial-gradient(1200px 800px at 80% -10%, #0d2a21 0%, transparent 55%), var(--bg); color:var(--ink); font-family:var(--f); line-height:1.65; -webkit-font-smoothing:antialiased; overflow-x:hidden}
+  .wrap{max-width:1080px; margin:0 auto; padding:0 22px}
+  section{padding:80px 0; position:relative}
+  h2{font-size:clamp(25px,4vw,38px); line-height:1.2; letter-spacing:-.02em; font-weight:800}
+  h3{font-size:20px; font-weight:700; letter-spacing:-.01em}
+  p{color:var(--sub)}
+  .kicker{display:inline-block; font-size:13px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); margin-bottom:14px}
+  .lead{font-size:clamp(16px,2vw,18px); color:var(--sub); max-width:700px; margin-top:14px}
+
+  nav{position:sticky; top:0; z-index:50; backdrop-filter:blur(14px); background:rgba(10,14,26,.78); border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex; align-items:center; gap:14px; height:62px}
+  .brand{font-weight:800; letter-spacing:-.02em; margin-right:auto; font-size:16px; text-decoration:none; color:var(--ink); white-space:nowrap}
+  .brand b{background:linear-gradient(90deg,var(--claude),var(--gemini),var(--oss)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .sitetabs{display:flex; gap:4px; align-items:center; flex-wrap:wrap}
+  .sitetabs a{color:var(--sub); text-decoration:none; font-size:13.5px; font-weight:600; padding:7px 13px; border-radius:9px; transition:.2s; white-space:nowrap; border:1px solid transparent}
+  .sitetabs a:hover{color:var(--ink); background:var(--panel)}
+  .sitetabs a.active{color:var(--ink); background:var(--panel); border-color:var(--accent); box-shadow:0 6px 18px -10px var(--accent)}
+  @media(max-width:680px){.brand{font-size:14px}}
+
+  .reveal{opacity:0; transform:translateY(24px); transition:opacity .7s ease, transform .7s ease}
+  .reveal.in{opacity:1; transform:none}
+
+  .hero{padding:84px 0 56px}
+  .hero h1{font-size:clamp(32px,5.6vw,56px); line-height:1.1; letter-spacing:-.03em; font-weight:850}
+  .hero h1 .g{background:linear-gradient(90deg,#7ff0cf,var(--accent)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .breadcrumb{font-size:13px; color:var(--mut); margin-bottom:20px}
+  .breadcrumb a{color:var(--accent2); text-decoration:none}
+  .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#101a30;border:1px solid var(--line);color:var(--mut);margin-left:6px}
+
+  .card{background:linear-gradient(180deg,var(--panel),var(--bg2)); border:1px solid var(--line); border-radius:var(--r); padding:22px}
+
+  .subnav{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+  .subnav a{font-size:13px;font-weight:600;color:var(--sub);text-decoration:none;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);transition:.2s}
+  .subnav a:hover{border-color:var(--accent);color:var(--ink)}
+
+  /* product map */
+  .pmap{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:30px}
+  @media(max-width:820px){.pmap{grid-template-columns:1fr}}
+  .prod{background:linear-gradient(180deg,var(--panel),var(--bg2)); border:1px solid var(--line); border-radius:var(--r); padding:20px; transition:.25s}
+  .prod:hover{border-color:var(--accent); transform:translateY(-3px)}
+  .prod .pi{font-size:22px}
+  .prod h3{margin:10px 0 4px; font-size:17px}
+  .prod .who{font-size:12.5px; color:var(--accent); font-weight:600; margin-bottom:8px}
+  .prod p{font-size:13.5px}
+  .prod .go{font-size:12.5px; color:var(--sub); margin-top:12px; font-family:var(--m); background:var(--code); border:1px solid var(--line); padding:7px 10px; border-radius:8px; display:block}
+
+  /* layers explorer */
+  .layers{display:grid; grid-template-columns:300px 1fr; gap:22px; margin-top:30px; align-items:start}
+  @media(max-width:900px){.layers{grid-template-columns:1fr}}
+  .stack{display:flex; flex-direction:column; gap:8px}
+  .layer{border:1px solid var(--line); background:var(--panel); border-radius:var(--rs); padding:14px 15px; cursor:pointer; transition:.2s; display:flex; gap:12px; align-items:center}
+  .layer:hover{border-color:var(--accent)}
+  .layer.on{border-color:var(--accent); background:#0d211b; box-shadow:0 0 0 1px var(--accent) inset}
+  .layer .lic{width:34px;height:34px;border-radius:9px;background:var(--panel2);display:grid;place-items:center;font-size:17px;flex:none}
+  .layer.on .lic{background:var(--accent)}
+  .layer b{font-size:14.5px; display:block}
+  .layer span{font-size:12px; color:var(--mut)}
+  .detail{display:none}
+  .detail.on{display:block; animation:fade .4s}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .detail h3{margin-bottom:4px}
+  .detail .dsub{font-size:13.5px; color:var(--sub); margin-bottom:16px}
+  .detail .role{display:inline-block; font-size:11.5px; font-weight:700; color:var(--accent); background:rgba(22,185,149,.13); padding:3px 10px; border-radius:999px; margin-bottom:12px}
+
+  .code{background:var(--code); border:1px solid var(--line); border-radius:12px; overflow:hidden; margin:12px 0}
+  .code .ch{display:flex; align-items:center; gap:7px; padding:9px 13px; border-bottom:1px solid var(--line); background:#0a1120}
+  .code .ch .fn{font-family:var(--m); font-size:12px; color:var(--sub)}
+  .code .ch .dots{display:flex; gap:5px} .code .ch .dots i{width:10px;height:10px;border-radius:50%;display:block}
+  .code .ch .dots i:nth-child(1){background:#ff5f57}.code .ch .dots i:nth-child(2){background:#febc2e}.code .ch .dots i:nth-child(3){background:#28c840}
+  .code pre{margin:0; padding:14px 15px; overflow-x:auto}
+  .code code{font-family:var(--m); font-size:12.8px; line-height:1.7; color:#cfe0ff; white-space:pre}
+  .c-key{color:#2fd3ab}.c-str{color:#7fd6a6}.c-cm{color:#5f7299}.c-fn{color:#6ea8ff}.c-pun{color:#8aa0c8}.c-num{color:#f0b450}
+
+  .note{font-size:13px; color:var(--sub); background:var(--panel2); border-left:3px solid var(--accent); padding:11px 14px; border-radius:0 9px 9px 0; margin-top:12px}
+  .note b{color:var(--ink)}
+  .chips{display:flex; flex-wrap:wrap; gap:7px; margin-top:12px}
+  .chips span{font-size:11.5px; font-family:var(--m); padding:5px 10px; border-radius:8px; background:var(--code); border:1px solid var(--line); color:var(--sub)}
+
+  /* player */
+  .player{margin-top:30px; border:1px solid var(--line); border-radius:var(--r); overflow:hidden; background:var(--bg2)}
+  .ptop{display:flex; gap:8px; padding:12px 16px; border-bottom:1px solid var(--line); background:var(--panel); flex-wrap:wrap}
+  .ptop button{background:#101a30; border:1px solid var(--line); color:var(--sub); padding:8px 13px; border-radius:9px; cursor:pointer; font-size:13px; font-family:var(--f); transition:.2s}
+  .ptop button.on{background:var(--accent); color:var(--ondark); border-color:var(--accent); font-weight:700}
+  .pbody{padding:20px; min-height:300px}
+  .prompt{font-size:15px; color:var(--ink); background:#101a30; border-left:3px solid var(--accent); padding:12px 15px; border-radius:0 10px 10px 0; margin-bottom:18px}
+  .pstep{display:flex; gap:14px; padding:11px 0; opacity:.3; transition:.4s}
+  .pstep.show{opacity:1}
+  .pstep .pdot{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;font-size:14px;background:var(--panel2);border:1px solid var(--line)}
+  .pstep.show .pdot{background:var(--accent);border-color:var(--accent)}
+  .pstep h5{font-size:14.5px;font-weight:700}
+  .pstep p{font-size:13px;margin-top:2px}
+  .pstep .pl{flex:1}
+  .pstep code{font-family:var(--m);font-size:12px;color:var(--accent);background:var(--code);padding:1px 6px;border-radius:5px}
+  .replay{margin-top:14px;background:transparent;border:1px solid var(--line);color:var(--sub);padding:8px 14px;border-radius:9px;cursor:pointer;font-family:var(--f);font-size:13px}
+
+  /* tips */
+  .tips{display:grid; grid-template-columns:repeat(2,1fr); gap:16px; margin-top:28px}
+  @media(max-width:820px){.tips{grid-template-columns:1fr}}
+  .tip{background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:18px 20px}
+  .tip h4{font-size:15px; font-weight:700; display:flex; gap:9px; align-items:center; margin-bottom:6px}
+  .tip h4 .te{font-size:18px}
+  .tip p{font-size:13.5px}
+  .tip code{font-family:var(--m); font-size:12px; color:var(--accent); background:var(--code); padding:1px 6px; border-radius:5px}
+
+  /* roadmap */
+  .road{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:28px}
+  @media(max-width:820px){.road{grid-template-columns:1fr}}
+  .rd{background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:20px; position:relative}
+  .rd .t{font-size:12px; font-weight:800; letter-spacing:.08em; color:var(--accent)}
+  .rd h3{margin:8px 0 10px; font-size:18px}
+  .rd ul{list-style:none; display:flex; flex-direction:column; gap:9px}
+  .rd li{font-size:13.5px; color:var(--sub); padding-left:22px; position:relative}
+  .rd li::before{content:"✓"; position:absolute; left:0; color:var(--good); font-weight:700}
+  .rd code{font-family:var(--m);font-size:12px;color:var(--accent)}
+
+  /* rosetta table */
+  .frtable{width:100%;border-collapse:collapse;margin-top:26px;font-size:13.5px}
+  .frtable th,.frtable td{text-align:left;padding:12px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+  .frtable th{color:var(--mut);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+  .frtable td:first-child{color:var(--ink);font-weight:700;white-space:nowrap}
+  .frtable td b{color:var(--accent)}
+  .frtable tr:last-child td{border-bottom:none}
+  @media(max-width:680px){.frtable td:first-child{white-space:normal}}
+
+  /* methodology band */
+  .mband{border-top:1px solid var(--line);background:linear-gradient(180deg,#08201a,transparent)}
+  .mband .wrap{padding:40px 22px 46px}
+  .mband .mt{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  .mband h2{margin-top:8px}
+  .princ{font-size:clamp(16px,2.2vw,20px);line-height:1.6;color:var(--ink);border-left:4px solid var(--accent);padding:14px 20px;margin-top:18px;background:linear-gradient(90deg,rgba(22,185,149,.1),transparent);border-radius:0 12px 12px 0}
+  .princ b{color:#8ff2d4}
+  .gobtn{display:inline-block;margin-top:18px;background:var(--accent);color:var(--ondark);text-decoration:none;font-weight:700;font-size:14px;padding:11px 18px;border-radius:11px}
+
+  footer{padding:50px 0 70px; border-top:1px solid var(--line); text-align:center; color:var(--mut); font-size:13px}
+  footer a{color:var(--accent2); text-decoration:none}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="index.html"><b>Agentic AI</b> 한눈에</a>
+    <div class="sitetabs">
+      <a href="index.html">Introduction</a>
+      <a href="claude.html">Claude</a>
+      <a href="openai.html" class="active">OpenAI</a>
+      <a href="gemini.html">Gemini</a>
+      <a href="opensource.html">오픈소스</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero wrap">
+  <div class="breadcrumb"><a href="index.html">Introduction</a> › OpenAI</div>
+  <div class="kicker">OpenAI · ChatGPT ↔ Codex 심층</div>
+  <h1>묻는 ChatGPT를 넘어,<br><span class="g">맡기는 Codex</span>로</h1>
+  <p class="lead">OpenAI 진영의 에이전트는 두 갈래다. 일상·웹 작업은 <b style="color:var(--ink)">ChatGPT(에이전트 모드)와 Atlas 브라우저</b>가, 코드·업무 위임은 <b style="color:var(--ink)">Codex</b>가 맡는다. 그리고 그 밑을 <b style="color:var(--ink)">AGENTS.md라는 열린 표준</b>이 받친다. <span class="pill">2026년 7월 기준 · GPT-5.5 기본</span></p>
+  <div class="subnav">
+    <a href="#map">🗺️ 제품 지도</a>
+    <a href="#layers">🧱 5층 구조</a>
+    <a href="#scene">🎬 실습 시나리오</a>
+    <a href="#rosetta">🔁 Claude 개념 번역표</a>
+    <a href="#road">⏱ 따라하기</a>
+  </div>
+</header>
+
+<!-- PRODUCT MAP -->
+<section id="map" class="wrap">
+  <div class="reveal">
+    <div class="kicker">제품 지도</div>
+    <h2>어디서 무엇을 쓰나</h2>
+    <p class="lead">전부 하나의 ChatGPT 계정으로 이어진다 — 폰에서 시작한 작업을 데스크톱에서 잇고, 터미널 작업을 폰에서 승인한다.</p>
+  </div>
+  <div class="pmap reveal" id="pmap"></div>
+</section>
+
+<!-- LAYERS -->
+<section id="layers" style="background:linear-gradient(180deg,transparent,var(--bg2),transparent)">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">강력함의 정체</div>
+      <h2>OpenAI 에이전트는 <span style="color:var(--accent)">5개 층</span>으로 쌓인다</h2>
+      <p class="lead">Claude 페이지에서 본 5층 구조와 정확히 대응한다 — 이름과 구현만 다르다. 왼쪽 층을 눌러 실제 설정을 확인하자. (Codex 기준)</p>
+    </div>
+    <div class="layers reveal">
+      <div class="stack" id="stack"></div>
+      <div id="layerDetail"></div>
+    </div>
+  </div>
+</section>
+
+<!-- SCENARIOS -->
+<section id="scene" class="wrap">
+  <div class="reveal">
+    <div class="kicker">실습 시나리오</div>
+    <h2>한 줄 지시가 풀리는 과정</h2>
+    <p class="lead">ChatGPT · Codex · Atlas — 세 얼굴이 각각 어떻게 일하는지 단계별로 재생해 보자.</p>
+  </div>
+  <div class="player reveal">
+    <div class="ptop" id="sceneTabs"></div>
+    <div class="pbody">
+      <div class="prompt" id="scenePrompt"></div>
+      <div class="steps" id="sceneSteps"></div>
+      <button class="replay" id="sceneReplay">↻ 다시 재생</button>
+    </div>
+  </div>
+</section>
+
+<!-- ROSETTA -->
+<section id="rosetta" style="background:linear-gradient(180deg,transparent,var(--bg2),transparent)">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">개념 번역표</div>
+      <h2>Claude에서 배운 개념, <span style="color:var(--accent)">여기선 이 이름</span></h2>
+      <p class="lead">구조는 같고 이름만 다르다. Claude 페이지를 읽었다면 이 표 하나로 OpenAI 생태계가 통째로 번역된다.</p>
+      <table class="frtable">
+        <thead><tr><th>역할</th><th>Claude 진영</th><th>OpenAI 진영</th></tr></thead>
+        <tbody>
+          <tr><td>프로젝트 지침</td><td>CLAUDE.md</td><td><b>AGENTS.md</b> — OpenAI가 주도한 열린 표준. 역할 동일</td></tr>
+          <tr><td>일상 업무 에이전트</td><td>Cowork</td><td><b>ChatGPT 에이전트 모드 · Atlas</b> — 파일보다 웹 중심</td></tr>
+          <tr><td>터미널 코딩</td><td>Claude Code</td><td><b>Codex CLI</b> (오픈소스)</td></tr>
+          <tr><td>외부 도구 연결</td><td>MCP</td><td><b>MCP</b> — 같은 표준을 그대로 공유</td></tr>
+          <tr><td>반복 작업 레시피</td><td>Skills</td><td><b>커스텀 프롬프트 · Custom GPTs</b></td></tr>
+          <tr><td>규칙 강제 장치</td><td>Hooks</td><td><b>승인 정책 + OS 샌드박스</b> — 설정으로 물리적 차단</td></tr>
+          <tr><td>위임·병렬 처리</td><td>Subagents</td><td><b>Codex Cloud</b> — 병렬 실행 · Best-of-N</td></tr>
+          <tr><td>예약 실행</td><td>예약 작업</td><td><b>ChatGPT Tasks</b></td></tr>
+        </tbody>
+      </table>
+      <div class="note reveal" style="margin-top:20px">💡 관전 포인트: 도구 연결(MCP)과 지침 파일(AGENTS.md)은 이미 <b>진영을 넘는 공용 표준</b>이 됐다. 한 진영에서 익힌 설정 감각이 다른 진영에서 그대로 통한다.</div>
+    </div>
+  </div>
+</section>
+
+<!-- TIPS -->
+<section id="tips" class="wrap">
+  <div class="reveal">
+    <div class="kicker">효과적 사용법</div>
+    <h2>처음부터 알았으면 좋았을 것들</h2>
+    <p class="lead">OpenAI 생태계 특유의 습관들. 안전장치를 이해하면 훨씬 과감하게 맡길 수 있다.</p>
+  </div>
+  <div class="tips reveal" id="tips"></div>
+</section>
+
+<!-- ROADMAP -->
+<section id="road" style="background:linear-gradient(180deg,transparent,var(--bg2),transparent)">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">따라하기 로드맵</div>
+      <h2>5분 · 30분 · 하루</h2>
+      <p class="lead">계정 하나로 세 얼굴을 차례로 경험하는 순서.</p>
+    </div>
+    <div class="road reveal">
+      <div class="rd">
+        <div class="t">⏱ 첫 5분</div>
+        <h3>에이전트 모드 구경</h3>
+        <ul>
+          <li>chatgpt.com에서 에이전트 모드 켜기</li>
+          <li>"○○ 조사해서 표로 정리해줘" 맡겨보기</li>
+          <li>행동 로그를 열어 무슨 도구를 썼는지 구경</li>
+        </ul>
+      </div>
+      <div class="rd">
+        <div class="t">⏱ 30분</div>
+        <h3>Codex 첫 실행</h3>
+        <ul>
+          <li><code>npm i -g @openai/codex</code> 설치</li>
+          <li>프로젝트 폴더에서 <code>codex</code> → <code>/init</code>으로 AGENTS.md 생성</li>
+          <li>작은 수정 하나 시켜보고 승인 흐름 경험</li>
+        </ul>
+      </div>
+      <div class="rd">
+        <div class="t">⏱ 하루</div>
+        <h3>보내놓고 회수하기</h3>
+        <ul>
+          <li>GitHub 연결 후 클라우드에 작업 위임 → PR로 회수</li>
+          <li>MCP 서버 1개 연결 (GitHub·노션 등)</li>
+          <li>ChatGPT Tasks로 매일 아침 브리핑 예약</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- METHODOLOGY LINK -->
+<div class="mband">
+  <div class="wrap reveal">
+    <div class="mt">잘 쓰는 법 · 방법론</div>
+    <h2>방법론은 진영을 <span style="color:var(--accent)">가리지 않는다</span></h2>
+    <div class="princ">CLAUDE.md를 <b>AGENTS.md</b>로 바꿔 읽으면, Claude 페이지의 방법론 — <b>진통제 원칙 · 권고 vs 강제 · 오케스트레이션</b> — 이 여기에 그대로 적용된다. 지침은 실수했을 때 한 줄씩, 강제(샌드박스·승인 정책)는 예외가 없어야 할 곳에만.</div>
+    <a class="gobtn" href="claude.html#mmap">🧭 방법론 전체 보기 (Claude 페이지)</a>
+  </div>
+</div>
+
+<footer class="wrap">
+  <p><a href="index.html">← 전체 개요로 돌아가기</a> · 이어서 <a href="gemini.html">Gemini</a> · <a href="opensource.html">오픈소스</a></p>
+  <p style="margin-top:8px">2026년 7월 기준. 명령·설정은 버전에 따라 바뀔 수 있으니 공식 문서(developers.openai.com)로 최신값 확인 권장.</p>
+</footer>
+
+<script>
+/* ===== product map ===== */
+const PRODUCTS = [
+  {ic:"💬",h:"ChatGPT 앱",who:"누구나 · 입문",p:"질문·초안·이미지 생성. 에이전트 모드를 켜면 가상 브라우저로 여러 단계 웹 작업(조사·비교·예약 준비)을 통째로 위임할 수 있다.",go:"chatgpt.com 에서 바로 시작"},
+  {ic:"🌐",h:"Atlas 브라우저",who:"웹 작업 자동화",p:"ChatGPT가 내장된 웹 브라우저. 내가 로그인한 페이지 맥락 위에서 조사·폼 작성·비교를 시킨다. 에이전트 모드는 클릭·입력까지 대신.",go:"chatgpt.com/atlas (macOS부터 확대 중)"},
+  {ic:"🖥️",h:"Codex 앱",who:"에이전트 지휘소",p:"여러 코딩 에이전트를 병렬로 돌리는 데스크톱 명령 센터. 워크트리·클라우드 환경 내장 — '한 명'이 아니라 '팀'을 부리는 감각.",go:"openai.com/codex"},
+  {ic:"⌨️",h:"Codex CLI",who:"개발자 · 터미널",p:"오픈소스 터미널 에이전트. OS 샌드박스와 승인 정책 위에서 코드를 읽고·고치고·실행한다. AGENTS.md·MCP의 본진.",go:"$ npm i -g @openai/codex"},
+  {ic:"📱",h:"Codex Cloud · Remote",who:"위임 · 이동 중",p:"작업을 클라우드 샌드박스로 보내 병렬 실행하고 PR로 회수. 폰의 ChatGPT 앱에서 내 컴퓨터의 Codex를 지휘·승인까지.",go:"ChatGPT 모바일 ↔ 연결된 Mac·Windows"},
+  {ic:"🧰",h:"API · Agents SDK",who:"개발자 · 제품화",p:"Responses API + Agents SDK로 내 서비스에 에이전트 내장. 인계(handoff)·가드레일·추적이 내장된 코드 우선 프레임워크.",go:"platform.openai.com 참고"}
+];
+const pm=document.getElementById('pmap');
+PRODUCTS.forEach(p=>{
+  const d=document.createElement('div'); d.className='prod';
+  d.innerHTML=`<div class="pi">${p.ic}</div><h3>${p.h}</h3><div class="who">${p.who}</div><p>${p.p}</p><span class="go">${p.go}</span>`;
+  pm.appendChild(d);
+});
+
+/* ===== 5 layers ===== */
+const LAYERS = [
+  {ic:"📜",t:"AGENTS.md",s:"열린 표준이 된 프로젝트 헌법",role:"맥락 · 규칙",
+   desc:"에이전트가 작업 전에 읽는 '이 프로젝트는 이렇게 동작한다' 문서. OpenAI가 주도해 표준화(2025.8)한 뒤 리눅스 재단에 이관 — 지금은 Codex뿐 아니라 Copilot·Cursor·Jules 등 <b>20개 이상의 도구가 같은 파일을 읽는다</b>. Codex에서 <code style='font-family:var(--m)'>/init</code>으로 초안 생성.",
+   fn:"AGENTS.md",
+   code:`<span class="c-cm"># 프로젝트 규칙</span>
+- 빌드: <span class="c-fn">pnpm build</span> / 테스트: <span class="c-fn">pnpm test</span>
+- 커밋 전 반드시 테스트를 통과시킬 것
+- 컴포넌트는 <span class="c-str">src/components</span>, 파일명 PascalCase
+
+<span class="c-cm">## 하지 말 것</span>
+- <span class="c-str">db/migrations/</span> 는 직접 수정 금지
+- 의존성 추가 전 반드시 물어볼 것`,
+   note:"CLAUDE.md와 역할이 같다. 차이는 '표준'이라는 것 — 한 번 적으면 팀의 다른 에이전트 도구들도 같이 똑똑해진다.",
+   chips:["Codex","Copilot","Cursor","Jules","Zed","6만+ 저장소 채택"]},
+
+  {ic:"🧭",t:"승인 정책 · 샌드박스",s:"자율성의 다이얼",role:"안전 · 강제",
+   desc:"Codex의 자율성은 두 개의 다이얼로 조절한다. <b>approval_policy</b>(언제 물어볼까) × <b>sandbox_mode</b>(어디까지 만질 수 있나). 기본값은 '작업 폴더 안에서만, 위험한 건 물어보고' — 권고가 아니라 <b>OS 수준의 물리적 강제</b>라는 점이 특징.",
+   fn:"~/.codex/config.toml",
+   code:`<span class="c-key">model</span> = <span class="c-str">"gpt-5.5"</span>
+<span class="c-key">approval_policy</span> = <span class="c-str">"on-request"</span>   <span class="c-cm"># 위험한 행동은 물어보기</span>
+<span class="c-key">sandbox_mode</span>    = <span class="c-str">"workspace-write"</span> <span class="c-cm"># 작업 폴더 안에서만 쓰기</span>
+
+<span class="c-pun">[sandbox_workspace_write]</span>
+<span class="c-key">network_access</span> = <span class="c-num">false</span>   <span class="c-cm"># 네트워크는 기본 차단</span>`,
+   note:"처음엔 read-only로 낮춰 '구경만' 모드로 관찰해도 된다. Claude의 훅이 '시점 강제'라면, 이쪽은 '경계 강제'에 가깝다.",
+   chips:["untrusted","on-request","never","read-only","workspace-write","danger-full-access"]},
+
+  {ic:"🔌",t:"MCP",s:"여기서도 같은 콘센트",role:"연결",
+   desc:"Model Context Protocol — Anthropic이 공개한 표준이지만 Codex도 클라이언트로 그대로 지원한다. GitHub·노션·DB 같은 외부 도구를 꽂으면 에이전트의 손이 늘어난다. 병렬 도구 호출로 속도 최적화까지.",
+   fn:"터미널",
+   code:`<span class="c-cm"># MCP 서버 추가 (예: GitHub)</span>
+<span class="c-fn">$ codex mcp add</span> github -- npx -y @modelcontextprotocol/server-github
+
+<span class="c-cm"># 또는 config.toml에 직접</span>
+<span class="c-pun">[mcp_servers.github]</span>
+<span class="c-key">command</span> = <span class="c-str">"npx"</span>
+<span class="c-key">args</span> = [<span class="c-str">"-y"</span>, <span class="c-str">"@modelcontextprotocol/server-github"</span>]`,
+   note:"Claude에서 연결해 본 MCP 서버라면 여기 꽂아도 똑같이 돈다 — 표준의 힘.",
+   chips:["GitHub","노션","Slack","데이터베이스","병렬 호출 지원"]},
+
+  {ic:"☁️",t:"Codex Cloud",s:"보내놓고 회수하는 인력",role:"위임 · 병렬",
+   desc:"작업을 클라우드 샌드박스로 보내면 자리를 지킬 필요가 없다. 같은 과제를 <b>여러 번 병렬로 시도시켜 가장 좋은 결과를 고르는(Best-of-N)</b> 것도 가능. GitHub 이슈를 던지면 PR로 돌아오고, 진행 확인·승인은 폰의 ChatGPT 앱에서.",
+   fn:"흐름",
+   code:`<span class="c-cm"># 지켜볼 필요 없는 일은 클라우드로</span>
+로컬 Codex ──작업 위임──▶ 클라우드 샌드박스 × N개 병렬
+                              │
+     폰에서 진행 확인·승인 ◀──┤ (ChatGPT 앱 · Codex Remote)
+                              │
+        PR(변경 제안)로 회수 ◀─┘ 리뷰 후 병합`,
+   note:"'앉아서 지켜보는 도구'에서 '보내놓고 회수하는 인력'으로 바뀌는 지점. 주니어에게 일 시키듯 과제 정의가 중요해진다.",
+   chips:["GitHub 연동","PR 생성","Best-of-N","모바일 승인"]},
+
+  {ic:"🧰",t:"Agents SDK",s:"에이전트를 제품으로",role:"제품화",
+   desc:"내 서비스 안에 에이전트를 심는 코드 우선 프레임워크(Python·TS). 핵심 3종 — <b>handoff</b>(에이전트 간 인계), <b>guardrail</b>(입출력 검증), <b>tracing</b>(실행 추적). 노코드 Agent Builder는 2026년 11월 종료 예고 — 방향은 코드 기반 SDK다.",
+   fn:"triage.py",
+   code:`<span class="c-key">from</span> agents <span class="c-key">import</span> Agent, Runner
+
+support = Agent(<span class="c-key">name</span>=<span class="c-str">"환불 담당"</span>,
+    <span class="c-key">instructions</span>=<span class="c-str">"환불 정책에 따라 처리 절차를 안내한다"</span>)
+
+triage = Agent(<span class="c-key">name</span>=<span class="c-str">"접수 분류"</span>,
+    <span class="c-key">instructions</span>=<span class="c-str">"문의를 읽고 알맞은 담당에게 넘긴다"</span>,
+    <span class="c-key">handoffs</span>=[support])          <span class="c-cm"># ← 인계 경로</span>
+
+result = Runner.run_sync(triage, <span class="c-str">"지난주 주문 환불되나요?"</span>)`,
+   note:"Claude 진영의 Agent SDK와 같은 자리. 오케스트레이션 패턴(라우팅·평가자 루프)을 가장 적은 코드로 구현하는 축.",
+   chips:["handoffs","guardrails","sessions","tracing","Python·TS"]}
+];
+const stack=document.getElementById('stack'), detail=document.getElementById('layerDetail');
+LAYERS.forEach((L,i)=>{
+  const el=document.createElement('div'); el.className='layer'+(i===0?' on':''); el.dataset.i=i;
+  el.innerHTML=`<div class="lic">${L.ic}</div><div><b>${L.t}</b><span>${L.s}</span></div>`;
+  el.addEventListener('click',()=>showLayer(i));
+  stack.appendChild(el);
+  const d=document.createElement('div'); d.className='detail'+(i===0?' on':''); d.dataset.i=i;
+  d.innerHTML=`<div class="card">
+     <span class="role">${L.role}</span>
+     <h3>${L.t} <span style="color:var(--mut);font-weight:500;font-size:15px">· ${L.s}</span></h3>
+     <p class="dsub">${L.desc}</p>
+     <div class="code"><div class="ch"><span class="dots"><i></i><i></i><i></i></span><span class="fn">${L.fn}</span></div><pre><code>${L.code}</code></pre></div>
+     ${L.chips?`<div class="chips">${L.chips.map(c=>`<span>${c}</span>`).join('')}</div>`:''}
+     <div class="note">💡 ${L.note}</div>
+   </div>`;
+  detail.appendChild(d);
+});
+function showLayer(i){
+  document.querySelectorAll('.layer').forEach(x=>x.classList.toggle('on', +x.dataset.i===i));
+  document.querySelectorAll('.detail').forEach(x=>x.classList.toggle('on', +x.dataset.i===i));
+}
+
+/* ===== scenarios ===== */
+const SCENES = {
+  gpt:{label:"💬 ChatGPT 에이전트 모드", prompt:'"다음 주 부산 출장 — KTX 왕복이랑 역 근처 호텔 후보 3개, 표로 정리해줘"',
+    steps:[
+      {ic:"🧭",h:"요청 분해",p:"교통 + 숙소 + 비교 기준(가격·거리·평점)으로 나눈다."},
+      {ic:"🌐",h:"가상 브라우저 실행",p:"에이전트 전용 브라우저에서 예매·호텔 사이트를 직접 연다."},
+      {ic:"🔍",h:"수집·비교",p:"시간대별 KTX 요금, 호텔 3곳의 가격·후기 요약을 모은다."},
+      {ic:"📊",h:"표로 정리",p:"장단점이 든 비교표 + 추천 1안을 제시한다."},
+      {ic:"✋",h:"경계에서 멈춤",p:"로그인·결제 직전엔 반드시 멈추고 사람에게 넘긴다."}
+    ]},
+  codex:{label:"⌨️ Codex CLI", prompt:'"장바구니 합계가 가끔 틀려요 — 원인 찾아서 고쳐줘"',
+    steps:[
+      {ic:"📜",h:"AGENTS.md 읽기",p:"프로젝트 규칙·테스트 명령을 먼저 파악한다."},
+      {ic:"🧪",h:"재현 테스트 작성",p:"고치기 전에 버그를 재현하는 테스트부터 만든다."},
+      {ic:"🔍",h:"원인 추적",p:"할인 적용 후 반올림 순서 문제를 찾아낸다. <code>cart.ts</code>"},
+      {ic:"✏️",h:"수정",p:"샌드박스 경계 안에서 코드를 고친다 (밖은 승인 필요)."},
+      {ic:"✅",h:"테스트 통과 확인",p:"재현 테스트 + 기존 테스트 전체 실행."},
+      {ic:"📦",h:"커밋 · PR 초안",p:"변경 요약과 함께 PR 메시지를 제안한다."}
+    ]},
+  atlas:{label:"🌐 Atlas", prompt:'"열어 둔 이 노트북 상품 페이지 3개 비교해서 뭘 살지 추천해줘"',
+    steps:[
+      {ic:"🗂️",h:"탭 맥락 읽기",p:"내가 열어 둔 페이지들을 그대로 이해한다 — 다시 검색할 필요 없음."},
+      {ic:"🌐",h:"정보 추출",p:"각 페이지에서 스펙·가격·리뷰 요점을 뽑는다."},
+      {ic:"➕",h:"빠진 정보 보강",p:"무게·AS 정책처럼 빠진 항목은 추가로 찾아 채운다."},
+      {ic:"📊",h:"사이드바에 비교표",p:"용도별 추천과 함께 한 화면에 정리."},
+      {ic:"🛒",h:"행동은 선택",p:"에이전트 모드면 장바구니 담기까지 — 결제는 언제나 사람 몫."}
+    ]}
+};
+const sceneTabs=document.getElementById('sceneTabs'); let curScene='gpt', sceneTimers=[];
+Object.entries(SCENES).forEach(([k,s],i)=>{
+  const b=document.createElement('button'); b.textContent=s.label; b.className=i===0?'on':''; b.dataset.k=k;
+  b.addEventListener('click',()=>{curScene=k; document.querySelectorAll('#sceneTabs button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); playScene();});
+  sceneTabs.appendChild(b);
+});
+document.getElementById('sceneReplay').addEventListener('click',playScene);
+function playScene(){
+  sceneTimers.forEach(clearTimeout); sceneTimers=[];
+  const s=SCENES[curScene];
+  document.getElementById('scenePrompt').textContent=s.prompt;
+  const cont=document.getElementById('sceneSteps');
+  cont.innerHTML=s.steps.map(st=>`<div class="pstep"><div class="pdot">${st.ic}</div><div class="pl"><h5>${st.h}</h5><p>${st.p}</p></div></div>`).join('');
+  cont.querySelectorAll('.pstep').forEach((el,idx)=>sceneTimers.push(setTimeout(()=>el.classList.add('show'),350+idx*650)));
+}
+
+/* ===== tips ===== */
+const TIPS = [
+  {e:"👀",h:"처음엔 read-only로 구경",p:"<code>sandbox_mode</code>를 읽기 전용으로 낮추면 에이전트가 뭘 하려는지 안전하게 관찰할 수 있다. 감이 오면 workspace-write로."},
+  {e:"📜",h:"/init으로 AGENTS.md부터",p:"Codex를 새 프로젝트에서 열면 가장 먼저 <code>/init</code>. 규칙 몇 줄이 결과 일관성을 크게 바꾸고, 다른 도구들도 같이 좋아진다."},
+  {e:"🗺️",h:"큰 작업은 계획을 먼저 받아라",p:"바로 고치게 하지 말고 \"계획만 먼저 보여줘\"라고. 엉뚱한 방향으로 한참 가는 걸 막는 건 진영 불문의 원칙."},
+  {e:"☁️",h:"지켜볼 필요 없는 일은 클라우드로",p:"리팩터링·테스트 보강처럼 정의가 또렷한 일은 위임하고 PR로 회수. 같은 과제를 병렬로 돌려 최고안을 고르는 것도 가능."},
+  {e:"🌐",h:"Atlas 에이전트 모드엔 경계를",p:"민감한 사이트(은행·사내 시스템)에선 로그아웃 상태로 시키거나 직접 하기. 결제·전송의 마지막 클릭은 항상 사람이."},
+  {e:"📱",h:"기기를 넘나들며 이어가라",p:"터미널에서 시작한 작업을 폰에서 확인·승인. '컴퓨터 앞에 있어야 한다'는 전제를 버리면 활용 폭이 두 배가 된다."}
+];
+const tipsEl=document.getElementById('tips');
+TIPS.forEach(t=>{
+  const d=document.createElement('div'); d.className='tip';
+  d.innerHTML=`<h4><span class="te">${t.e}</span>${t.h}</h4><p>${t.p}</p>`;
+  tipsEl.appendChild(d);
+});
+
+/* ===== reveal + scene autostart ===== */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in');}),{threshold:.15});
+document.querySelectorAll('.reveal').forEach(r=>io.observe(r));
+const watch=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)playScene();}),{threshold:.3});
+watch.observe(document.getElementById('scene'));
+</script>
+</body>
+</html>

@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Introduction — LLM은 어디까지 왔나</title>
+<style>
+  :root{
+    --bg:#0a0e1a; --bg2:#0e1424; --panel:#121a2e; --panel2:#16203a;
+    --line:#243150; --ink:#eaf0ff; --sub:#9fb0d0; --mut:#6b7ba0;
+    --claude:#d97757; --openai:#10a37f; --gemini:#4d8bf0; --oss:#b46be0;
+    --accent:#6ea8ff; --good:#3ad29f; --warn:#f0b450;
+    --r:18px; --rs:12px;
+    --f: "Pretendard", -apple-system, "Apple SD Gothic Neo", "Segoe UI", system-ui, sans-serif;
+    --m: ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html{scroll-behavior:smooth}
+  body{background:radial-gradient(1200px 800px at 80% -10%, #16213f 0%, transparent 60%), var(--bg); color:var(--ink); font-family:var(--f); line-height:1.65; -webkit-font-smoothing:antialiased; overflow-x:hidden}
+  .wrap{max-width:1080px; margin:0 auto; padding:0 22px}
+  section{padding:84px 0; position:relative}
+  h2{font-size:clamp(26px,4.2vw,40px); line-height:1.2; letter-spacing:-.02em; font-weight:800}
+  h3{font-size:20px; font-weight:700; letter-spacing:-.01em}
+  p{color:var(--sub)}
+  .kicker{display:inline-block; font-size:13px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); margin-bottom:14px}
+  .lead{font-size:clamp(16px,2vw,19px); color:var(--sub); max-width:700px; margin-top:14px}
+
+  /* nav */
+  nav{position:sticky; top:0; z-index:50; backdrop-filter:blur(14px); background:rgba(10,14,26,.78); border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex; align-items:center; gap:14px; height:62px}
+  .brand{font-weight:800; letter-spacing:-.02em; margin-right:auto; font-size:16px; text-decoration:none; color:var(--ink); white-space:nowrap}
+  .brand b{background:linear-gradient(90deg,var(--claude),var(--gemini),var(--oss)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .sitetabs{display:flex; gap:4px; align-items:center; flex-wrap:wrap}
+  .sitetabs a{color:var(--sub); text-decoration:none; font-size:13.5px; font-weight:600; padding:7px 13px; border-radius:9px; transition:.2s; white-space:nowrap; border:1px solid transparent}
+  .sitetabs a:hover{color:var(--ink); background:var(--panel)}
+  .sitetabs a.active{color:var(--ink); background:var(--panel); border-color:var(--line)}
+  .sitetabs a.soon{color:var(--mut); cursor:default; opacity:.6}
+  .sitetabs a.soon:hover{background:transparent}
+  .sitetabs a .sx{font-size:10px; margin-left:5px; padding:1px 6px; border-radius:999px; background:#101a30; border:1px solid var(--line); color:var(--mut); vertical-align:middle}
+  @media(max-width:680px){.sitetabs a.soon{display:none} .brand{font-size:14px}}
+
+  .reveal{opacity:0; transform:translateY(26px); transition:opacity .7s ease, transform .7s ease}
+  .reveal.in{opacity:1; transform:none}
+
+  /* hero */
+  .hero{padding:96px 0 64px; text-align:center}
+  .hero h1{font-size:clamp(34px,6.2vw,60px); line-height:1.08; letter-spacing:-.03em; font-weight:850}
+  .hero h1 .g{background:linear-gradient(90deg,#ffb37a,var(--claude),var(--gemini)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .hero .lead{margin:22px auto 0}
+  .scrolltip{margin-top:38px; color:var(--mut); font-size:13px; animation:bob 2s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
+
+  .card{background:linear-gradient(180deg,var(--panel),var(--bg2)); border:1px solid var(--line); border-radius:var(--r); padding:24px}
+
+  /* timeline */
+  .tl{margin-top:38px}
+  .tlbar{position:relative; height:3px; background:var(--line); border-radius:3px; margin:0 6px 0}
+  .tlfill{position:absolute; left:0; top:0; height:100%; width:0; background:linear-gradient(90deg,var(--claude),var(--gemini)); border-radius:3px; transition:width 1.6s ease}
+  .tldots{display:flex; justify-content:space-between; margin-top:-9px; position:relative}
+  .tldot{width:15px;height:15px;border-radius:50%;background:var(--bg2);border:2px solid var(--line); cursor:pointer; transition:.25s; flex:none}
+  .tldot.on{border-color:var(--accent); background:var(--accent); box-shadow:0 0 0 5px rgba(110,168,255,.18)}
+  .tllabels{display:flex; justify-content:space-between; margin-top:12px}
+  .tllabels button{flex:1; background:none; border:none; color:var(--mut); font-family:var(--f); font-size:12px; cursor:pointer; padding:4px 2px; transition:.2s; text-align:center}
+  .tllabels button.on{color:var(--ink); font-weight:700}
+  @media(max-width:680px){.tllabels button{font-size:10.5px}}
+  .tlcard{margin-top:26px; min-height:120px}
+  .tlcard .era{display:flex; align-items:center; gap:14px}
+  .tlcard .eico{width:52px;height:52px;border-radius:14px;background:#13203c;display:grid;place-items:center;font-size:24px;border:1px solid var(--line);flex:none}
+  .tlcard .ey{font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.06em}
+  .tlcard h3{margin-top:2px}
+  .tlcard p{font-size:14.5px; margin-top:12px; max-width:760px}
+  .tlnav{display:flex; gap:8px; margin-top:16px}
+  .tlnav button{background:#101a30;border:1px solid var(--line);color:var(--sub);width:36px;height:36px;border-radius:9px;cursor:pointer;font-size:16px;transition:.2s}
+  .tlnav button:hover{border-color:var(--accent);color:var(--ink)}
+
+  /* capabilities */
+  .caps{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:32px}
+  @media(max-width:880px){.caps{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:460px){.caps{grid-template-columns:1fr}}
+  .cap{background:linear-gradient(180deg,var(--panel),var(--bg2)); border:1px solid var(--line); border-radius:var(--rs); padding:18px; transition:.25s; position:relative; overflow:hidden}
+  .cap:hover{border-color:var(--accent); transform:translateY(-3px)}
+  .cap .ci{font-size:23px}
+  .cap h4{font-size:15px; font-weight:700; margin:9px 0 5px}
+  .cap p{font-size:13px}
+  .cap .lvl{position:absolute; top:14px; right:14px; font-size:10px; font-weight:700; padding:2px 8px; border-radius:999px}
+  .cap .lvl.now{background:rgba(58,210,159,.15); color:var(--good)}
+  .cap .lvl.new{background:rgba(240,180,80,.15); color:var(--warn)}
+
+  /* chat vs agent */
+  .vs{display:grid; grid-template-columns:1fr auto 1fr; gap:18px; align-items:stretch; margin-top:34px}
+  @media(max-width:780px){.vs{grid-template-columns:1fr}}
+  .vs .mid{display:flex; align-items:center; justify-content:center; color:var(--mut); font-weight:800; font-size:14px}
+  .chatbox{display:flex; flex-direction:column; gap:10px; min-height:230px}
+  .bub{padding:9px 13px; border-radius:13px; font-size:14px; max-width:88%; opacity:0; transform:translateY(8px); animation:pop .5s forwards}
+  .bub.u{align-self:flex-end; background:#26334f; color:#dfe8ff; border-bottom-right-radius:4px}
+  .bub.a{align-self:flex-start; background:#1c2640; color:var(--sub); border-bottom-left-radius:4px}
+  .bub.tool{align-self:flex-start; background:transparent; border:1px dashed var(--accent); color:var(--accent); font-family:var(--m); font-size:12.5px}
+  @keyframes pop{to{opacity:1; transform:none}}
+  .tag{display:inline-block; font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:999px; margin-bottom:12px}
+  .tag.cold{background:#26334f; color:#9fb6e6} .tag.hot{background:rgba(217,119,87,.16); color:#f0a081}
+
+  /* agent loop */
+  .loopwrap{display:grid; grid-template-columns:1.1fr .9fr; gap:26px; align-items:center; margin-top:30px}
+  @media(max-width:780px){.loopwrap{grid-template-columns:1fr}}
+  .loopsvg{width:100%; height:auto; max-width:380px; margin:0 auto; display:block}
+  .loopstep{padding:14px 16px; border:1px solid var(--line); border-radius:var(--rs); margin-bottom:10px; transition:.3s; background:var(--panel)}
+  .loopstep.active{border-color:var(--accent); background:#13203c; box-shadow:0 0 0 1px var(--accent) inset}
+  .loopstep h4{font-size:15px; display:flex; align-items:center; gap:9px}
+  .loopstep .n{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#06122c;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+  .loopstep p{font-size:13.5px; margin-top:5px}
+
+  /* camps */
+  .tabs{display:flex; gap:8px; flex-wrap:wrap; margin-top:30px; margin-bottom:22px}
+  .tab{flex:1; min-width:150px; border:1px solid var(--line); background:var(--panel); color:var(--sub); padding:13px 14px; border-radius:13px; cursor:pointer; transition:.2s; text-align:left; font-family:var(--f)}
+  .tab b{display:block; color:var(--ink); font-size:15px; font-weight:700}
+  .tab span{font-size:12.5px}
+  .tab .dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:7px}
+  .tab[data-c=claude] .dot{background:var(--claude)} .tab[data-c=openai] .dot{background:var(--openai)}
+  .tab[data-c=gemini] .dot{background:var(--gemini)} .tab[data-c=oss] .dot{background:var(--oss)}
+  .tab.on{transform:translateY(-2px)}
+  .tab.on[data-c=claude]{border-color:var(--claude); box-shadow:0 8px 24px -12px var(--claude)}
+  .tab.on[data-c=openai]{border-color:var(--openai); box-shadow:0 8px 24px -12px var(--openai)}
+  .tab.on[data-c=gemini]{border-color:var(--gemini); box-shadow:0 8px 24px -12px var(--gemini)}
+  .tab.on[data-c=oss]{border-color:var(--oss); box-shadow:0 8px 24px -12px var(--oss)}
+  .panelbox{display:none; animation:fade .45s}
+  .panelbox.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .camphead{display:flex; align-items:center; gap:14px; margin-bottom:6px}
+  .campico{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:20px;color:#fff;flex:none}
+  .persona{font-size:15px;color:var(--ink);font-weight:600;margin:6px 0 4px}
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+  @media(max-width:680px){.twocol{grid-template-columns:1fr}}
+  .twocol h5{font-size:13px;color:var(--mut);font-weight:700;letter-spacing:.04em;margin-bottom:8px;text-transform:uppercase}
+  .twocol ul{list-style:none;display:flex;flex-direction:column;gap:7px}
+  .twocol li{font-size:13.5px;color:var(--sub);padding-left:20px;position:relative}
+  .twocol li::before{content:"›";position:absolute;left:2px;color:var(--accent);font-weight:800}
+  .surfaces{display:flex; flex-wrap:wrap; gap:7px; margin-top:16px}
+  .surfaces span{font-size:12px; padding:5px 11px; border-radius:999px; background:#101a30; border:1px solid var(--line); color:var(--sub)}
+
+  /* guide */
+  .compass{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:30px}
+  @media(max-width:780px){.compass{grid-template-columns:1fr}}
+  .lvl2{background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:22px}
+  .lvl2 .step{font-size:12px; font-weight:800; letter-spacing:.1em; color:var(--accent)}
+  .lvl2 h3{margin:8px 0 10px}
+  .lvl2 ul{list-style:none; display:flex; flex-direction:column; gap:9px}
+  .lvl2 li{font-size:13.5px; color:var(--sub); padding-left:22px; position:relative}
+  .lvl2 li::before{content:"→"; position:absolute; left:0; color:var(--accent)}
+
+  /* mechanism: token generation */
+  .mech{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px}
+  @media(max-width:820px){.mech{grid-template-columns:1fr}}
+  .tokgen{min-height:300px}
+  .tokline{font-size:18px;line-height:1.9;color:var(--ink);min-height:60px}
+  .tokline .seed{color:var(--sub)}
+  .tokline .new{color:var(--good);font-weight:700}
+  .tokline .cursor{display:inline-block;width:9px;height:19px;background:var(--accent);vertical-align:-3px;margin-left:3px;animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .cands{margin-top:18px;display:flex;flex-direction:column;gap:7px}
+  .clabel{font-size:12px;color:var(--mut);margin-bottom:3px}
+  .cand{display:flex;align-items:center;gap:10px}
+  .cand .ct{width:86px;flex:none;text-align:right;color:var(--sub);font-family:var(--m);font-size:12.5px}
+  .cand .cbarwrap{flex:1;height:18px;background:#0c1426;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .cand .cbar{height:100%;width:0;background:#2b3a5c;border-radius:6px;transition:width .55s ease}
+  .cand .cp{width:42px;flex:none;color:var(--mut);font-size:12px;font-family:var(--m)}
+  .cand.top .ct{color:var(--good);font-weight:700}
+  .cand.top .cbar{background:linear-gradient(90deg,#2e8b6a,var(--good))}
+  .mechnote{font-size:13px;color:var(--sub);background:var(--panel2);border-left:3px solid var(--accent);padding:11px 14px;border-radius:0 9px 9px 0;margin-top:14px}
+  .mechnote b{color:var(--ink)}
+  /* attention */
+  .abtn{background:#101a30;border:1px solid var(--line);color:var(--sub);padding:7px 13px;border-radius:9px;cursor:pointer;font-family:var(--f);font-size:13px;transition:.2s}
+  .abtn.on{background:var(--accent);color:#06122c;border-color:var(--accent);font-weight:700}
+  .attnsent{font-size:19px;line-height:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .attnsent .w{padding:3px 10px;border-radius:8px;background:#101a30;border:1px solid var(--line);transition:.4s;color:var(--sub)}
+  .attnsent .w.focus{background:var(--accent);color:#06122c;font-weight:700;border-color:var(--accent)}
+  .attnsent .w.hi{border-color:var(--good);color:var(--ink);box-shadow:0 0 0 1px var(--good) inset}
+  .attnsent .w.dim{opacity:.38}
+  /* compare */
+  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+  @media(max-width:680px){.cmp{grid-template-columns:1fr}}
+  .cmp .col{border:1px solid var(--line);border-radius:var(--r);padding:20px;background:var(--panel)}
+  .cmp .col.h{border-top:3px solid var(--good)} .cmp .col.m{border-top:3px solid var(--claude)}
+  .cmp .col h4{font-size:16px;margin-bottom:12px}
+  .cmp .col ul{list-style:none;display:flex;flex-direction:column;gap:10px}
+  .cmp .col li{font-size:13.5px;color:var(--sub);padding-left:18px;position:relative}
+  .cmp .col li::before{content:"•";position:absolute;left:2px;color:var(--accent)}
+  .cmp .col li b{color:var(--ink)}
+  /* craft */
+  .craft{display:grid;grid-template-columns:300px 1fr;gap:24px;margin-top:30px;align-items:center}
+  @media(max-width:900px){.craft{grid-template-columns:1fr}}
+  .cstage{border:1px solid var(--line);background:var(--panel);border-radius:var(--rs);padding:14px 16px;cursor:pointer;transition:.2s;margin-bottom:9px}
+  .cstage:hover{border-color:var(--accent)}
+  .cstage.on{border-color:var(--accent);background:#13203c;box-shadow:0 0 0 1px var(--accent) inset}
+  .cstage .cy{font-size:11.5px;font-weight:700;color:var(--accent);letter-spacing:.05em}
+  .cstage b{display:block;font-size:15px;margin:2px 0 3px}
+  .cstage span{font-size:12.5px;color:var(--mut)}
+  .craftsvg{width:100%;max-width:380px;height:auto;display:block;margin:0 auto 18px}
+  .cexs{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+  .cexs span{font-size:12px;padding:5px 11px;border-radius:999px;background:#101a30;border:1px solid var(--line);color:var(--sub)}
+
+  /* video chapter: enduring vs volatile */
+  .endq{font-size:clamp(17px,2.4vw,21px);line-height:1.6;color:var(--ink);border-left:4px solid var(--warn);padding:14px 20px;margin-top:26px;background:linear-gradient(90deg,rgba(240,180,80,.08),transparent);border-radius:0 12px 12px 0}
+  .endq b{color:#ffd591}
+  .halflife{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:26px}
+  @media(max-width:780px){.halflife{grid-template-columns:1fr}}
+  .hl{border:1px solid var(--line);border-radius:var(--r);padding:20px;background:var(--panel)}
+  .hl.vol{border-top:3px solid var(--warn)} .hl.dur{border-top:3px solid var(--good)}
+  .hl h4{font-size:15.5px;margin-bottom:6px}
+  .hl .item{display:flex;gap:10px;align-items:flex-start;padding:10px 0;font-size:13.5px;color:var(--sub);border-bottom:1px dashed var(--line)}
+  .hl .item:last-child{border-bottom:none}
+  .hl .item b{color:var(--ink)} .hl .ic{flex:none}
+  .hl.vol .item{animation:fadepulse 3.4s ease-in-out infinite}
+  @keyframes fadepulse{0%,100%{opacity:1}55%{opacity:.32}}
+  .sw3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+  @media(max-width:680px){.sw3{grid-template-columns:1fr}}
+  .sw3 .s{border:1px solid var(--line);border-radius:var(--rs);padding:16px;background:var(--panel)}
+  .sw3 .s.on{border-color:var(--accent);background:#13203c;box-shadow:0 0 0 1px var(--accent) inset}
+  .sw3 .sv{font-family:var(--m);font-size:22px;font-weight:800;color:var(--accent)}
+  .sw3 .s b{display:block;font-size:14.5px;margin:6px 0 5px}
+  .sw3 .s p{font-size:12.5px}
+  .jag{margin-top:16px} .jag>p{font-size:14px}
+  .jagrow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  @media(max-width:680px){.jagrow{grid-template-columns:1fr}}
+  .jag-up,.jag-dn{font-size:13.5px;color:var(--sub);padding:13px 15px;border-radius:10px;border:1px solid var(--line)}
+  .jag-up{background:rgba(58,210,159,.08);border-color:rgba(58,210,159,.35)}
+  .jag-dn{background:rgba(240,180,80,.08);border-color:rgba(240,180,80,.35)}
+  .jag-up b,.jag-dn b{color:var(--ink)}
+  .endnote{font-size:14px;color:var(--sub);background:var(--panel2);border-left:3px solid var(--accent);padding:14px 18px;border-radius:0 12px 12px 0;margin-top:36px}
+  .endnote b{color:var(--ink)}
+  .src{font-size:12px;color:var(--mut);margin-top:18px}
+
+  footer{padding:50px 0 70px; border-top:1px solid var(--line); text-align:center; color:var(--mut); font-size:13px}
+  footer a{color:var(--accent); text-decoration:none}
+  .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#101a30;border:1px solid var(--line);color:var(--mut);margin-left:6px}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="index.html"><b>Agentic AI</b> 한눈에</a>
+    <div class="sitetabs">
+      <a href="index.html" class="active">Introduction</a>
+      <a href="claude.html">Claude</a>
+      <a href="openai.html">OpenAI</a>
+      <a href="gemini.html">Gemini</a>
+      <a href="opensource.html">오픈소스</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero wrap">
+  <div class="kicker">Introduction</div>
+  <h1>LLM은 <span class="g">어디까지</span> 왔나</h1>
+  <p class="lead">불과 몇 년 만에 LLM은 '그럴듯한 문장을 잇는 기계'에서 '직접 일을 해내는 동료'로 바뀌었다. 어떻게 여기까지 왔고, 지금은 무엇까지 할 수 있으며, 주요 LLM들은 각각 어떤 성격인지 그림으로 살펴보자.</p>
+  <div class="scrolltip">▼ 스크롤해서 살펴보기</div>
+</header>
+
+<!-- TIMELINE -->
+<section id="evo" class="wrap">
+  <div class="reveal">
+    <div class="kicker">진화의 흐름</div>
+    <h2>'문장 기계'에서 <span style="color:var(--accent)">'에이전트'</span>까지</h2>
+    <p class="lead">점을 눌러 각 시대를 살펴보자. 큰 줄기는 <b style="color:var(--ink)">더 똑똑해지고 → 더 많은 걸 이해하고 → 스스로 행동하기</b>로 이어진다.</p>
+  </div>
+  <div class="tl reveal" id="tl">
+    <div class="tlbar"><div class="tlfill" id="tlfill"></div></div>
+    <div class="tldots" id="tldots"></div>
+    <div class="tllabels" id="tllabels"></div>
+    <div class="card tlcard" id="tlcard"></div>
+  </div>
+</section>
+
+<!-- CAPABILITIES -->
+<section id="now" style="background:linear-gradient(180deg,transparent,var(--bg2),transparent)">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">지금, 할 수 있는 일</div>
+      <h2>2026년의 LLM이 다루는 것</h2>
+      <p class="lead">더 이상 '글만 쓰는' 도구가 아니다. 읽고, 보고, 추론하고, 도구를 쓰고, 끝내는 것까지. 위로 갈수록 최근에 열린 능력이다.</p>
+    </div>
+    <div class="caps reveal" id="caps"></div>
+  </div>
+</section>
+
+<!-- HUMAN VS LLM -->
+<section id="mind" class="wrap">
+  <div class="reveal">
+    <div class="kicker">사람 vs LLM</div>
+    <h2>‘이해하는 듯’ 보이지만, <span style="color:var(--accent)">실체는 다르다</span></h2>
+    <p class="lead">LLM은 어떻게 글을 쓰고, 어떻게 문맥을 ‘아는 것처럼’ 보일까? 사람의 이해와 무엇이 같고 다른지 들여다보자.</p>
+  </div>
+
+  <div class="reveal">
+    <h3 style="margin-top:8px">① LLM이 글을 쓰는 법 — 한 조각씩, 확률로</h3>
+    <div class="mech">
+      <div class="card tokgen">
+        <div class="tokline" id="tokline"></div>
+        <div class="cands" id="cands"></div>
+        <button class="replay" id="tokReplay" style="margin-top:16px;background:transparent;border:1px solid var(--line);color:var(--sub);padding:8px 14px;border-radius:9px;cursor:pointer;font-family:var(--f);font-size:13px">↻ 다시 생성</button>
+      </div>
+      <div class="card">
+        <h4 style="font-size:16px;margin-bottom:10px">무슨 일이 벌어지나</h4>
+        <p style="font-size:14px">LLM은 문장을 통째로 ‘구상’하지 않는다. <b style="color:var(--ink)">바로 다음에 올 한 조각(토큰)</b>으로 무엇이 가장 그럴듯한지 확률을 매기고 하나를 고른다. 그 결과까지 포함해 <b style="color:var(--ink)">다시 다음 조각을 예측</b>하고, 이 과정을 끝까지 반복하면 한 편의 글이 된다.</p>
+        <div class="mechnote">💡 그래서 같은 질문에도 매번 답이 조금씩 달라진다 — 매 조각을 ‘확률’에서 고르기 때문.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="reveal" style="margin-top:42px">
+    <h3>② 문맥을 ‘이해하는 듯’ 보이는 것의 실체 — 어텐션</h3>
+    <p style="font-size:14.5px;color:var(--sub);margin-top:10px;max-width:780px">다음 조각을 잘 예측하려면 앞의 어떤 단어가 중요한지 알아야 한다. LLM은 <b style="color:var(--ink)">어텐션(attention)</b>으로 각 단어에 ‘가중치’를 매겨 지금 중요한 단어에 더 집중한다. 같은 단어 <b style="color:var(--ink)">‘배’</b>가 문맥에 따라 어떻게 다르게 풀리는지 보자.</p>
+    <div class="attn card">
+      <div style="display:flex;gap:8px;margin-bottom:18px">
+        <button class="abtn on" data-a="0">예문 A · 강가</button>
+        <button class="abtn" data-a="1">예문 B · 후식</button>
+      </div>
+      <div class="attnsent" id="attnsent"></div>
+      <div class="mechnote" id="attnnote" style="margin-top:16px"></div>
+    </div>
+  </div>
+
+  <div class="reveal" style="margin-top:42px">
+    <h3>③ 사람의 이해 vs LLM의 처리</h3>
+    <div class="cmp">
+      <div class="col h">
+        <h4>🧑 사람</h4>
+        <ul>
+          <li><b>의미와 경험</b>으로 이해 — 몸으로 겪은 세상과 말을 연결한다</li>
+          <li>적은 예시로도 <b>일반화</b> — 몇 번만 봐도 핵심을 잡는다</li>
+          <li>진짜 <b>의도·목적</b>을 가지고 말한다</li>
+          <li>모르는 건 대체로 <b>‘모른다’</b>고 안다</li>
+        </ul>
+      </div>
+      <div class="col m">
+        <h4>🤖 LLM</h4>
+        <ul>
+          <li><b>통계적 패턴</b>으로 처리 — 방대한 텍스트에서 학습한 관계</li>
+          <li>학습에 <b>막대한 데이터</b>가 필요하다</li>
+          <li>의도가 아니라 <b>다음 토큰 확률</b>로 출력한다</li>
+          <li>틀린 것도 <b>그럴듯하게</b> 말할 수 있다(환각)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="mechnote" style="margin-top:18px">⚖️ <b style="color:var(--ink)">그럼 그냥 ‘앵무새’일까?</b> 한쪽에선 “의미 없이 패턴만 따라 하는 확률적 앵무새”라 보고, 다른 쪽에선 “다음 단어를 잘 맞히려면 세상의 구조를 어느 정도 내부에 담아야 한다”고 본다. 분명한 건, 사람과 <b style="color:var(--ink)">원리는 다르지만</b> 그 결과가 충분히 유용하다는 점이다.</div>
+  </div>
+</section>
+
+<!-- CHAT VS AGENT -->
+<section id="leap" class="wrap">
+  <div class="reveal">
+    <div class="kicker">결정적 도약</div>
+    <h2>'말해준다'에서 <span style="color:var(--accent)">'해낸다'</span>로</h2>
+    <p class="lead">지금 가장 큰 변화는 '에이전트'다. 같은 지시라도 단순 채팅과 에이전트의 결과는 이렇게 다르다.</p>
+  </div>
+  <div class="vs reveal">
+    <div class="card chatbox" id="chatA"><span class="tag cold">● 일반 채팅</span></div>
+    <div class="mid">VS</div>
+    <div class="card chatbox" id="chatB"><span class="tag hot">● 에이전트</span></div>
+  </div>
+</section>
+
+<!-- LOOP -->
+<section id="loop" style="background:linear-gradient(180deg,transparent,var(--bg2),transparent)">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">에이전트의 엔진</div>
+      <h2>같은 <span style="color:var(--accent)">루프</span>를 반복한다</h2>
+      <p class="lead">에이전트는 목표를 받으면 끝날 때까지 이 사이클을 돈다. 이 단순한 반복이 큰 일을 가능하게 만든다.</p>
+    </div>
+    <div class="loopwrap reveal">
+      <svg class="loopsvg" viewBox="0 0 400 320" id="loopSvg" aria-hidden="true">
+        <defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16213f"/><stop offset="1" stop-color="#0e1424"/></linearGradient></defs>
+        <circle cx="200" cy="160" r="118" fill="none" stroke="#243150" stroke-width="2" stroke-dasharray="5 7"/>
+        <g id="n0"><circle cx="200" cy="42" r="34" fill="url(#cg)" stroke="#6ea8ff" stroke-width="2"/><text x="200" y="40" text-anchor="middle" fill="#eaf0ff" font-size="13" font-weight="700">목표</text><text x="200" y="56" text-anchor="middle" fill="#9fb0d0" font-size="10">Goal</text></g>
+        <g id="n1"><circle cx="318" cy="160" r="34" fill="url(#cg)" stroke="#243150" stroke-width="2"/><text x="318" y="158" text-anchor="middle" fill="#eaf0ff" font-size="13" font-weight="700">생각</text><text x="318" y="174" text-anchor="middle" fill="#9fb0d0" font-size="10">Plan</text></g>
+        <g id="n2"><circle cx="200" cy="278" r="34" fill="url(#cg)" stroke="#243150" stroke-width="2"/><text x="200" y="276" text-anchor="middle" fill="#eaf0ff" font-size="13" font-weight="700">행동</text><text x="200" y="292" text-anchor="middle" fill="#9fb0d0" font-size="10">Act</text></g>
+        <g id="n3"><circle cx="82" cy="160" r="34" fill="url(#cg)" stroke="#243150" stroke-width="2"/><text x="82" y="158" text-anchor="middle" fill="#eaf0ff" font-size="13" font-weight="700">관찰</text><text x="82" y="174" text-anchor="middle" fill="#9fb0d0" font-size="10">Observe</text></g>
+        <circle id="runner" cx="200" cy="42" r="7" fill="#3ad29f"/>
+      </svg>
+      <div>
+        <div class="loopstep" data-s="0"><h4><span class="n">1</span> 목표를 이해한다</h4><p>"이 일 해줘"를 받아 무엇을, 어떤 순서로 할지 파악한다.</p></div>
+        <div class="loopstep" data-s="1"><h4><span class="n">2</span> 다음 행동을 생각한다</h4><p>지금 상황에서 어떤 도구를 어떻게 쓸지 결정한다.</p></div>
+        <div class="loopstep" data-s="2"><h4><span class="n">3</span> 도구를 실행한다</h4><p>실제로 파일을 열고, 명령을 돌리고, 웹을 검색한다.</p></div>
+        <div class="loopstep" data-s="3"><h4><span class="n">4</span> 관찰하고 반복한다</h4><p>결과를 보고 됐는지 판단 → 안 됐으면 다시 1번으로.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CRAFT EVOLUTION -->
+<section id="craft" class="wrap">
+  <div class="reveal">
+    <div class="kicker">잘 쓰기 위한 고민</div>
+    <h2>프롬프트 → 컨텍스트 → <span style="color:var(--accent)">하네스</span></h2>
+    <p class="lead">“어떻게 하면 LLM을 잘 쓸까”에 대한 답은 점점 바깥으로 넓어졌다. 말 한마디를 다듬는 데서 시작해, 무엇을 보여줄지, 끝내 어떤 환경에서 일하게 할지로. 단계를 눌러보자.</p>
+  </div>
+  <div class="craft reveal">
+    <div class="cstages" id="cstages"></div>
+    <div class="cdetail">
+      <svg viewBox="0 0 380 290" class="craftsvg" aria-hidden="true">
+        <rect id="ring2" x="14" y="14" width="352" height="262" rx="18" fill="none" stroke="#243150" stroke-width="2"/>
+        <text x="190" y="36" text-anchor="middle" fill="#9fb0d0" font-size="13" font-weight="700">하네스 · 환경과 장치</text>
+        <rect id="ring1" x="74" y="62" width="232" height="166" rx="14" fill="none" stroke="#243150" stroke-width="2"/>
+        <text x="190" y="84" text-anchor="middle" fill="#9fb0d0" font-size="13" font-weight="700">컨텍스트 · 정보</text>
+        <rect id="ring0" x="132" y="116" width="116" height="58" rx="10" fill="#13203c" stroke="#243150" stroke-width="2"/>
+        <text x="190" y="150" text-anchor="middle" fill="#eaf0ff" font-size="13" font-weight="700">프롬프트</text>
+      </svg>
+      <div id="cdtext"></div>
+    </div>
+  </div>
+  <p style="font-size:13px;color:var(--mut);margin-top:24px;text-align:center">바깥 단계일수록 안쪽을 감싼다 — 좋은 프롬프트 위에 좋은 컨텍스트, 그 위에 좋은 하네스가 쌓인다.</p>
+</section>
+
+<!-- LLM CHARACTERS -->
+<section id="players" class="wrap">
+  <div class="reveal">
+    <div class="kicker">주요 LLM의 성격</div>
+    <h2>같은 듯 다른 네 진영</h2>
+    <p class="lead">모델 성능은 엎치락뒤치락하지만, 진영마다 '성격'과 강조점이 다르다. 탭을 눌러 각자의 색깔을 비교해 보자. <span class="pill">2026년 6월 기준</span></p>
+  </div>
+  <div class="tabs reveal">
+    <button class="tab on" data-c="claude"><b><span class="dot"></span>Anthropic · Claude</b><span>안전성·에이전트 설계</span></button>
+    <button class="tab" data-c="openai"><b><span class="dot"></span>OpenAI</b><span>가장 넓은 생태계</span></button>
+    <button class="tab" data-c="gemini"><b><span class="dot"></span>Google · Gemini</b><span>구글 통합·멀티모달</span></button>
+    <button class="tab" data-c="oss"><b><span class="dot"></span>오픈소스</b><span>자유·투명성</span></button>
+  </div>
+  <div id="campPanels"></div>
+</section>
+
+<!-- VIDEO: ENDURING VS VOLATILE -->
+<section id="endure" class="wrap">
+  <div class="reveal">
+    <div class="kicker">영상 분석 · 바이브랩스</div>
+    <h2>“AI 조언의 90%는 <span style="color:var(--warn)">6개월이면</span> 사라진다”</h2>
+    <p class="lead">영상 「카파시는 옳았다 — AI 조언의 90%가 6개월 안에 사라지는 진짜 이유」의 핵심을 정리했다. 메시지는 단순하다 — <b style="color:var(--ink)">도구 팁은 휘발되고, 원리는 남는다.</b></p>
+  </div>
+
+  <div class="endq reveal">왜 어제 배운 ‘AI 꿀팁’이 오늘 쓸모없어질까? 도구가 몇 달마다 갈아엎이기 때문이다. 그래서 좇아야 할 건 <b>팁이 아니라, 변하지 않는 큰 줄기</b>다.</div>
+
+  <div class="halflife reveal">
+    <div class="hl vol">
+      <h4>🫧 몇 달이면 증발 — 휘발성 조언</h4>
+      <div class="item" style="animation-delay:0s"><span class="ic">⌛</span><div>“이 도구의 이 버튼/단축키를 써라” — UI는 수시로 바뀐다</div></div>
+      <div class="item" style="animation-delay:.6s"><span class="ic">⌛</span><div>“이번 달 최고의 프롬프트 꿀팁” — 모델이 바뀌면 무의미해진다</div></div>
+      <div class="item" style="animation-delay:1.2s"><span class="ic">⌛</span><div>“지금은 이 모델이 1등” — 순위는 분기마다 뒤집힌다</div></div>
+      <div class="item" style="animation-delay:1.8s"><span class="ic">⌛</span><div>특정 버전·설정에만 묶인 세팅법</div></div>
+    </div>
+    <div class="hl dur">
+      <h4>🧭 오래 가는 나침반 — 지속되는 원리</h4>
+      <div class="item"><span class="ic">✓</span><div>소프트웨어가 <b>코드 → 신경망 → 자연어</b>로 옮겨가는 큰 흐름</div></div>
+      <div class="item"><span class="ic">✓</span><div>자연어가 곧 프로그래밍이 된다 (바이브 코딩 → 에이전틱 엔지니어링)</div></div>
+      <div class="item"><span class="ic">✓</span><div>AI가 <b>강한 영역과 약한 영역</b>을 구분하는 감각</div></div>
+      <div class="item"><span class="ic">✓</span><div>맥락·하네스를 설계하는 사고 — 도구가 바뀌어도 유효하다</div></div>
+    </div>
+  </div>
+
+  <div class="reveal" style="margin-top:42px">
+    <h3>카파시가 짚은 ‘남는 원리’ ① — 소프트웨어 3.0</h3>
+    <p style="font-size:14.5px;color:var(--sub);margin-top:10px;max-width:780px">카파시는 소프트웨어의 역사를 세 단계로 본다. 어떤 도구를 쓰든, 이 <b style="color:var(--ink)">방향 자체</b>는 되돌아가지 않는다는 게 핵심이다.</p>
+    <div class="sw3">
+      <div class="s"><div class="sv">1.0</div><b>사람이 코드를 쓴다</b><p>개발자가 한 줄씩 직접 작성하는 전통적 프로그래밍.</p></div>
+      <div class="s"><div class="sv">2.0</div><b>데이터가 학습시킨다</b><p>신경망이 데이터에서 규칙을 배운다. ‘가중치’가 곧 코드.</p></div>
+      <div class="s on"><div class="sv">3.0</div><b>자연어가 프로그램이 된다</b><p>LLM의 컨텍스트(프롬프트)가 인터페이스. 한국어·영어로 프로그래밍한다.</p></div>
+    </div>
+  </div>
+
+  <div class="reveal" style="margin-top:36px">
+    <h3>남는 원리 ② — ‘들쭉날쭉한 지능’을 다루는 법</h3>
+    <div class="jag card">
+      <p>AI의 능력은 고르지 않다. 어떤 영역은 사람을 가뿐히 넘고, 어떤 영역은 어이없이 약하다. 카파시의 조언은 — 내 작업이 AI의 <b style="color:var(--ink)">훈련 분포 안</b>에 있는지부터 가늠하라는 것. 이 원칙은 도구가 바뀌어도 유효하다.</p>
+      <div class="jagrow">
+        <div class="jag-up">⛰️ <b>솟은 영역</b> — 분포 안. 적극적으로 위임하고 속도를 낸다.</div>
+        <div class="jag-dn">🕳️ <b>패인 영역</b> — 분포 밖. 사람의 검토를 강화한다.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="endnote reveal">📌 <b>그래서 이 사이트도</b> 그달의 팁 대신 큰 줄기부터 보여준다 — LLM의 진화, 작동 원리, 잘 쓰는 법의 진화(프롬프트→컨텍스트→하네스). 유튜브를 무한정주행하기 전에, 변하지 않는 것부터 잡자.</div>
+
+  <p class="src reveal">출처: 영상 「카파시는 옳았다 — AI 조언의 90%가 6개월 안에 사라지는 진짜 이유」 (바이브랩스). 영상이 인용하는 안드레이 카파시의 공개 강연·글(소프트웨어 1.0~3.0, 바이브 코딩, 들쭉날쭉한 지능) 기준으로 정리. ※ 자막 직접 추출이 불가해 영상의 핵심 주장과 관련 공개 자료로 재구성함.</p>
+</section>
+
+<!-- GUIDE -->
+<section id="guide" style="background:linear-gradient(180deg,transparent,var(--bg2),transparent)">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">시작 가이드</div>
+      <h2>유튜브에 빠지기 전에, 이 순서로</h2>
+      <p class="lead">정보가 넘쳐 길을 잃기 쉽다. "무엇부터 손대야 하나"를 단계로 정리했다.</p>
+    </div>
+    <div class="compass reveal">
+      <div class="lvl2">
+        <div class="step">STEP 1 · 입문</div>
+        <h3>채팅으로 감 잡기</h3>
+        <ul>
+          <li>아무 도구나 하나 골라 평소 일을 시켜보기</li>
+          <li>"정리해줘 / 요약해줘 / 초안 써줘" 해보기</li>
+          <li>핵심 감각: AI에게 <b>목표</b>를 던지는 연습</li>
+        </ul>
+      </div>
+      <div class="lvl2">
+        <div class="step">STEP 2 · 활용</div>
+        <h3>도구·파일 연결</h3>
+        <ul>
+          <li>폴더 접근으로 내 파일을 다루게 하기</li>
+          <li>커넥터로 외부 앱(노션·깃허브) 연결</li>
+          <li>핵심 감각: AI에게 <b>손</b>을 쥐여주기</li>
+        </ul>
+      </div>
+      <div class="lvl2">
+        <div class="step">STEP 3 · 자동화</div>
+        <h3>반복을 시스템으로</h3>
+        <ul>
+          <li>자주 쓰는 작업 패턴을 저장해 재사용</li>
+          <li>자동 실행·검증으로 손 안 가게 만들기</li>
+          <li>핵심 감각: 한 번 만들고 <b>계속 재사용</b></li>
+        </ul>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:34px">
+      <a href="claude.html" style="display:inline-flex;align-items:center;gap:8px;background:var(--claude);color:#1a0d06;text-decoration:none;font-weight:700;font-size:15px;padding:13px 22px;border-radius:12px">먼저 Claude부터 깊이 파보기 · 실습 예제 →</a>
+      <p style="font-size:13px;color:var(--mut);margin-top:14px">이어서: <a href="openai.html" style="color:var(--openai);text-decoration:none;font-weight:600">OpenAI</a> · <a href="gemini.html" style="color:var(--gemini);text-decoration:none;font-weight:600">Gemini</a> · <a href="opensource.html" style="color:var(--oss);text-decoration:none;font-weight:600">오픈소스</a> 심층 페이지</p>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap">
+  <p>그림과 움직임으로 본 LLM 개요 · 일반인 눈높이 + 실무 깊이</p>
+  <p style="margin-top:8px">2026년 7월 기준 정보. 모델·제품 기능은 빠르게 바뀌므로 공식 문서로 최신값 확인 권장.</p>
+</footer>
+
+<script>
+/* ===== timeline ===== */
+const ERAS = [
+  {y:"~2017", t:"규칙과 통계의 시대", ic:"📐", d:"문장을 통계적으로 잇던 시절. 번역·자동완성 정도가 한계였다. 2017년 '트랜스포머' 구조의 등장이 모든 것의 출발점이 된다."},
+  {y:"2018–2021", t:"대형 언어모델의 부상", ic:"📚", d:"GPT-2·GPT-3로 '많이 학습하면 똑똑해진다'가 증명됐다. 놀라운 글솜씨를 보였지만, 일반인이 쓰기엔 문턱이 높았다."},
+  {y:"2022", t:"ChatGPT — 대중화", ic:"💬", d:"대화형 인터페이스 하나로 누구나 LLM을 쓰기 시작했다. AI가 연구실을 나와 일상으로 들어온 전환점."},
+  {y:"2023", t:"멀티모달 + 고성능", ic:"🖼️", d:"GPT-4 등 차세대 모델 등장. 이미지·문서를 읽고, 코딩·전문 작업의 품질이 실무에 쓸 만한 수준으로 올라섰다."},
+  {y:"2024", t:"추론과 도구 사용", ic:"🧠", d:"스스로 더 오래 '생각'하는 추론 모델과, 외부 도구를 호출하는 능력이 더해졌다. 단순 답변을 넘어 문제를 '푸는' 단계로."},
+  {y:"2025–26", t:"에이전트의 시대", ic:"🤖", d:"파일을 다루고 컴퓨터를 직접 조작하며, 여러 단계의 작업을 스스로 계획·실행·검증한다. 지금 우리가 서 있는 곳."}
+];
+const dots=document.getElementById('tldots'), labels=document.getElementById('tllabels'), tlcard=document.getElementById('tlcard');
+let curEra=ERAS.length-1;
+ERAS.forEach((e,i)=>{
+  const d=document.createElement('div'); d.className='tldot'; d.dataset.i=i; d.addEventListener('click',()=>setEra(i)); dots.appendChild(d);
+  const b=document.createElement('button'); b.textContent=e.y; b.dataset.i=i; b.addEventListener('click',()=>setEra(i)); labels.appendChild(b);
+});
+function setEra(i){
+  curEra=i; const e=ERAS[i];
+  document.querySelectorAll('.tldot').forEach(x=>x.classList.toggle('on',+x.dataset.i===i));
+  document.querySelectorAll('#tllabels button').forEach(x=>x.classList.toggle('on',+x.dataset.i===i));
+  tlcard.innerHTML=`<div class="era"><div class="eico">${e.ic}</div><div><div class="ey">${e.y}</div><h3>${e.t}</h3></div></div>
+    <p>${e.d}</p>
+    <div class="tlnav"><button id="ePrev">←</button><button id="eNext">→</button></div>`;
+  document.getElementById('ePrev').onclick=()=>setEra((i-1+ERAS.length)%ERAS.length);
+  document.getElementById('eNext').onclick=()=>setEra((i+1)%ERAS.length);
+}
+setEra(curEra);
+
+/* ===== capabilities ===== */
+const CAPS=[
+  {ic:"✍️",h:"글쓰기·요약",p:"보고서·이메일·번역·교정. 긴 문서를 읽고 핵심만 추려준다.",lvl:"now"},
+  {ic:"💻",h:"코딩",p:"기능 구현·버그 수정·리팩터링. 레포 전체를 이해하고 작업.",lvl:"now"},
+  {ic:"🖼️",h:"멀티모달",p:"이미지·PDF·음성·영상을 이해하고 생성까지. 텍스트만이 아니다.",lvl:"now"},
+  {ic:"🧠",h:"추론",p:"복잡한 문제를 단계로 쪼개 더 오래 생각하고 푼다.",lvl:"now"},
+  {ic:"🔌",h:"도구·외부 연결",p:"검색·DB·앱(노션·깃허브)을 호출해 실제 데이터로 일한다.",lvl:"new"},
+  {ic:"🗂️",h:"파일 작업",p:"내 폴더의 파일을 읽고 고치고 새로 만든다.",lvl:"new"},
+  {ic:"🖱️",h:"컴퓨터 조작",p:"화면을 보고 클릭·타이핑하며 일반 앱을 직접 다룬다.",lvl:"new"},
+  {ic:"🤖",h:"자율 에이전트",p:"목표만 주면 계획·실행·검증을 반복해 끝까지 해낸다.",lvl:"new"}
+];
+const capsEl=document.getElementById('caps');
+CAPS.forEach(c=>{
+  const d=document.createElement('div'); d.className='cap';
+  d.innerHTML=`<span class="lvl ${c.lvl}">${c.lvl==='new'?'최근 확장':'성숙'}</span><div class="ci">${c.ic}</div><h4>${c.h}</h4><p>${c.p}</p>`;
+  capsEl.appendChild(d);
+});
+
+/* ===== LLM characters ===== */
+const CAMPS={
+  claude:{name:"Anthropic · Claude",color:"var(--claude)",ico:"C",
+    persona:"신중하고 안전 지향적인 '설계자' 타입.",
+    strong:["에이전트 설계와 안전성에 가장 공들임","비개발자용 Cowork로 진입 문턱이 낮음","긴 작업에서 맥락 유지·정돈된 결과"],
+    fit:["문서·파일 업무를 자동화하고 싶은 사람","코딩 에이전트를 진지하게 쓰려는 개발자","'알아서 잘' 끝내주길 바라는 사람"],
+    surfaces:["Claude 앱","Claude Code","Cowork","API · Agent SDK"], page:"claude.html", btn:"Claude 심층 페이지 · 실습 예제 →", dark:true},
+  openai:{name:"OpenAI",color:"var(--openai)",ico:"O",
+    persona:"가장 대중적이고 생태계가 넓은 '만능' 타입.",
+    strong:["사용자·도구·플러그인 생태계가 가장 큼","Codex로 CLI·IDE·앱·컴퓨터사용을 한 흐름으로","이미지·음성 등 멀티모달 제품화가 빠름"],
+    fit:["일단 가장 보편적인 걸 쓰고 싶은 사람","주변 도구·연동이 많이 필요한 사람","최신 기능을 빠르게 접하고 싶은 사람"],
+    surfaces:["ChatGPT","Codex CLI · IDE","Codex 앱(모바일)","컴퓨터 사용"], page:"openai.html", btn:"OpenAI 심층 페이지 · ChatGPT ↔ Codex →"},
+  gemini:{name:"Google · Gemini",color:"var(--gemini)",ico:"G",
+    persona:"구글 생태계에 깊이 박힌 '통합' 타입.",
+    strong:["검색·드라이브 등 구글 서비스와 밀착","Antigravity로 '에이전트 우선' IDE 제시","대용량·멀티모달 처리에 강점"],
+    fit:["구글 워크스페이스를 많이 쓰는 사람","에이전트가 만든 산출물을 검증받고 싶은 사람","멀티모달·음성 작업이 잦은 사람"],
+    surfaces:["Gemini 앱","Antigravity IDE","Antigravity CLI","AI Studio"], page:"gemini.html", btn:"Gemini 심층 페이지 · Antigravity →"},
+  oss:{name:"오픈소스",color:"var(--oss)",ico:"OS",
+    persona:"특정 회사에 매이지 않는 '자유로운' 타입.",
+    strong:["원하는 모델을 골라 끼우는 중립 계층","내부 동작이 투명하고 자체 호스팅 가능","터미널·에디터 등 취향대로 조합"],
+    fit:["벤더 종속이 싫은 사람","비용·프라이버시를 직접 통제하고 싶은 사람","도구를 깊이 커스터마이즈하려는 사람"],
+    surfaces:["OpenCode","Cline","Aider","Kilo Code"], page:"opensource.html", btn:"오픈소스 심층 페이지 · 조립 가이드 →"}
+};
+const cp=document.getElementById('campPanels');
+Object.entries(CAMPS).forEach(([k,c],i)=>{
+  const box=document.createElement('div'); box.className='panelbox'+(i===0?' on':''); box.dataset.c=k;
+  box.innerHTML=`<div class="card">
+    <div class="camphead"><div class="campico" style="background:${c.color}">${c.ico}</div><div><h3>${c.name}</h3></div></div>
+    <div class="persona">“${c.persona}”</div>
+    <div class="surfaces">${c.surfaces.map(s=>`<span>${s}</span>`).join('')}</div>
+    <div class="twocol">
+      <div><h5>강점</h5><ul>${c.strong.map(s=>`<li>${s}</li>`).join('')}</ul></div>
+      <div><h5>이런 사람에게</h5><ul>${c.fit.map(s=>`<li>${s}</li>`).join('')}</ul></div>
+    </div>
+    <a href="${c.page}" style="display:inline-flex;align-items:center;gap:8px;margin-top:18px;background:${c.color};color:${c.dark?'#1a0d06':'#fff'};text-decoration:none;font-weight:700;font-size:14px;padding:11px 18px;border-radius:11px">${c.btn}</a>
+  </div>`;
+  cp.appendChild(box);
+});
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.panelbox').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on');
+  cp.querySelector(`.panelbox[data-c=${t.dataset.c}]`).classList.add('on');
+}));
+
+/* ===== chat vs agent ===== */
+function bubble(box,cls,txt,delay){return new Promise(res=>setTimeout(()=>{const b=document.createElement('div');b.className='bub '+cls;b.textContent=txt;box.appendChild(b);res();},delay));}
+async function runChats(){
+  const A=document.getElementById('chatA'),B=document.getElementById('chatB');
+  [...A.querySelectorAll('.bub')].forEach(e=>e.remove());[...B.querySelectorAll('.bub')].forEach(e=>e.remove());
+  await bubble(A,'u','이 폴더 정리해줘',200);
+  await bubble(A,'a','정리하려면 먼저 파일 목록을 보고, 종류별로 폴더를 나눈 뒤…(방법 설명)',900);
+  await bubble(A,'a','…직접 해드리진 못해요. 안내대로 따라 해보세요!',1400);
+  await bubble(B,'u','이 폴더 정리해줘',600);
+  await bubble(B,'tool','📂 list_files(folder) → 142개',1100);
+  await bubble(B,'tool','🗂️ move(pdf→/문서, img→/사진) …',1300);
+  await bubble(B,'a','142개를 6개 폴더로 정리 완료. 중복 3개는 따로 빼뒀어요.',1500);
+}
+
+/* ===== loop ===== */
+function animateLoop(){
+  const nodes=[[200,42],[318,160],[200,278],[82,160]];
+  const steps=document.querySelectorAll('.loopstep');
+  const nc=['n0','n1','n2','n3'].map(id=>document.querySelector('#'+id+' circle'));
+  const runner=document.getElementById('runner'); let i=0;
+  function go(){
+    steps.forEach(s=>s.classList.remove('active')); nc.forEach(c=>c.setAttribute('stroke','#243150'));
+    steps[i].classList.add('active'); nc[i].setAttribute('stroke','#6ea8ff');
+    const [x,y]=nodes[i]; runner.setAttribute('cx',x); runner.setAttribute('cy',y); i=(i+1)%4;
+  }
+  go(); return setInterval(go,1700);
+}
+
+/* ===== token generation (how LLM writes) ===== */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const TOK={seed:"겨울이 되자 거리에는", steps:[
+  [["눈이",44],["사람들이",21],["찬바람이",18],["불빛이",10],["고요가",7]],
+  [["내리기",39],["쌓이기",27],["쏟아지기",16],["흩날리기",12],["멈추기",6]],
+  [["시작했다",81],["바빴다",7],["마련이다",5],["좋았다",4],["편이다",3]]
+]};
+let tokRun=0, chosen=[];
+function renderLine(cursor){document.getElementById('tokline').innerHTML=`<span class="seed">${TOK.seed}</span> `+chosen.map(t=>`<span class="new">${t}</span>`).join(' ')+(cursor?'<span class="cursor"></span>':'');}
+async function playTok(){
+  const my=++tokRun; chosen=[]; renderLine(true); document.getElementById('cands').innerHTML=''; await sleep(700); if(my!==tokRun)return;
+  for(const cands of TOK.steps){
+    const cw=document.getElementById('cands');
+    cw.innerHTML='<div class="clabel">다음 조각 후보 (확률)</div>'+cands.map((c,i)=>`<div class="cand" data-i="${i}"><div class="ct">${c[0]}</div><div class="cbarwrap"><div class="cbar"></div></div><div class="cp">${c[1]}%</div></div>`).join('');
+    await sleep(80); if(my!==tokRun)return;
+    cw.querySelectorAll('.cand').forEach((el,i)=>el.querySelector('.cbar').style.width=cands[i][1]+'%');
+    await sleep(950); if(my!==tokRun)return;
+    cw.querySelector('.cand[data-i="0"]').classList.add('top');
+    await sleep(750); if(my!==tokRun)return;
+    chosen.push(cands[0][0]); renderLine(true); await sleep(500); if(my!==tokRun)return;
+  }
+  document.getElementById('tokline').innerHTML=`<span class="seed">${TOK.seed}</span> `+chosen.map(t=>`<span class="new">${t}</span>`).join(' ')+'<span class="new">.</span>';
+  document.getElementById('cands').innerHTML='<div class="mechnote">✅ 완성: “겨울이 되자 거리에는 눈이 내리기 시작했다.” — 한 조각씩, 매번 확률에서 골라 만든 결과다.</div>';
+}
+document.getElementById('tokReplay').addEventListener('click',playTok);
+
+/* ===== attention demo ===== */
+const ATTN=[
+  {tokens:["강가에서","배를","타고","노를","저었다"],focus:1,hi:[0,2,3],note:"‘강가·타고·노’에 높은 가중치 → ‘배’를 <b style='color:var(--ink)'>boat(선박)</b>으로 해석한다."},
+  {tokens:["후식으로","배를","깎아","먹었다"],focus:1,hi:[0,2,3],note:"‘후식·깎아·먹었다’에 높은 가중치 → 같은 ‘배’를 <b style='color:var(--ink)'>pear(과일)</b>로 해석한다."}
+];
+function setAttn(i){
+  document.querySelectorAll('.abtn').forEach(x=>x.classList.toggle('on',+x.dataset.a===i));
+  const a=ATTN[i];
+  document.getElementById('attnsent').innerHTML=a.tokens.map((w,idx)=>{let c='w';if(idx===a.focus)c+=' focus';else if(a.hi.includes(idx))c+=' hi';else c+=' dim';return `<span class="${c}">${w}</span>`;}).join('');
+  document.getElementById('attnnote').innerHTML='💡 '+a.note;
+}
+document.querySelectorAll('.abtn').forEach(b=>b.addEventListener('click',()=>setAttn(+b.dataset.a)));
+setAttn(0);
+
+/* ===== craft evolution ===== */
+const CRAFT=[
+  {y:"2022~",t:"프롬프트 엔지니어링",q:"어떻게 물어보느냐",hint:"말 한마디를 다듬는다",d:"질문의 표현 자체를 다듬는 단계. 역할을 부여하고, 예시를 보여주고(few-shot), ‘단계적으로 생각하라’고 시키고, 원하는 출력 형식을 분명히 지정한다.",ex:["역할 부여","예시 제시(few-shot)","단계적 사고(CoT)","출력 형식 지정"]},
+  {y:"2024~",t:"컨텍스트 엔지니어링",q:"무엇을 보여주느냐",hint:"보여줄 정보를 고른다",d:"좋은 질문만으로는 부족하다. 맥락창에 ‘어떤 정보를’ 넣을지 설계하는 단계. 관련 문서를 찾아 넣고(RAG), 메모리를 두고, 불필요한 건 덜어내 모델이 핵심에 집중하게 한다.",ex:["관련 문서 검색(RAG)","메모리·히스토리","구조화된 입력","노이즈 제거"]},
+  {y:"2025~",t:"하네스 (에이전트 하네스)",q:"어떤 환경에서 일하게 하느냐",hint:"일하는 환경을 짠다",d:"모델을 둘러싼 ‘장치’ 전체를 설계하는 단계. 도구·반복 루프·자동 검증·서브에이전트·훅… 같은 모델이라도 어떤 하네스에 올리느냐에 따라 결과가 크게 달라진다.",ex:["도구 연결","실행 루프","자동 검증","서브에이전트·훅"]}
+];
+const cstages=document.getElementById('cstages');
+CRAFT.forEach((s,i)=>{const d=document.createElement('div');d.className='cstage'+(i===0?' on':'');d.dataset.i=i;d.innerHTML=`<div class="cy">${s.y} · ${s.q}</div><b>${s.t}</b><span>${s.hint}</span>`;d.addEventListener('click',()=>setCraft(i));cstages.appendChild(d);});
+function setCraft(i){
+  document.querySelectorAll('.cstage').forEach(x=>x.classList.toggle('on',+x.dataset.i===i));
+  ['ring0','ring1','ring2'].forEach((r,idx)=>{const el=document.getElementById(r);if(!el)return;el.setAttribute('stroke',idx===i?'#6ea8ff':(idx<i?'#46618f':'#243150'));el.setAttribute('stroke-width',idx===i?'3':'2');});
+  const s=CRAFT[i];
+  document.getElementById('cdtext').innerHTML=`<div style="font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.05em">${s.y} · “${s.q}”</div><h3 style="margin:5px 0 8px">${s.t}</h3><p style="font-size:14px;color:var(--sub)">${s.d}</p><div class="cexs">${s.ex.map(e=>`<span>${e}</span>`).join('')}</div>`;
+}
+setCraft(0);
+
+/* ===== observers ===== */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in');}),{threshold:.15});
+document.querySelectorAll('.reveal').forEach(r=>io.observe(r));
+let chatStarted=false,loopTimer=null,tlFilled=false,tokStarted=false;
+const watch=new IntersectionObserver(es=>es.forEach(e=>{
+  if(!e.isIntersecting)return;
+  if(e.target.id==='evo'&&!tlFilled){tlFilled=true; setTimeout(()=>document.getElementById('tlfill').style.width='100%',200);}
+  if(e.target.id==='mind'&&!tokStarted){tokStarted=true; playTok();}
+  if(e.target.id==='leap'&&!chatStarted){chatStarted=true; runChats();}
+  if(e.target.id==='loop'&&!loopTimer){loopTimer=animateLoop();}
+}),{threshold:.3});
+['evo','mind','leap','loop'].forEach(id=>watch.observe(document.getElementById(id)));
+</script>
+</body>
+</html>

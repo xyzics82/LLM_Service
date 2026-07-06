@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gemini 깊이 보기 — Gemini 앱 · Antigravity · Jules · NotebookLM · ADK</title>
+<style>
+  :root{
+    --bg:#0a0e1a; --bg2:#0e1424; --panel:#121a2e; --panel2:#16203a;
+    --line:#243150; --ink:#eaf0ff; --sub:#9fb0d0; --mut:#6b7ba0;
+    --claude:#d97757; --gemini:#4d8bf0; --oss:#b46be0;
+    --accent:#4d8bf0; --accent2:#6ea8ff; --good:#3ad29f; --warn:#f0b450;
+    --ondark:#071a33;
+    --code:#0c1426;
+    --r:18px; --rs:12px;
+    --f: "Pretendard", -apple-system, "Apple SD Gothic Neo", "Segoe UI", system-ui, sans-serif;
+    --m: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html{scroll-behavior:smooth}
+  body{background:radial-gradient(1200px 800px at 80% -10%, #0e1c38 0%, transparent 55%), var(--bg); color:var(--ink); font-family:var(--f); line-height:1.65; -webkit-font-smoothing:antialiased; overflow-x:hidden}
+  .wrap{max-width:1080px; margin:0 auto; padding:0 22px}
+  section{padding:80px 0; position:relative}
+  h2{font-size:clamp(25px,4vw,38px); line-height:1.2; letter-spacing:-.02em; font-weight:800}
+  h3{font-size:20px; font-weight:700; letter-spacing:-.01em}
+  p{color:var(--sub)}
+  .kicker{display:inline-block; font-size:13px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); margin-bottom:14px}
+  .lead{font-size:clamp(16px,2vw,18px); color:var(--sub); max-width:700px; margin-top:14px}
+
+  nav{position:sticky; top:0; z-index:50; backdrop-filter:blur(14px); background:rgba(10,14,26,.78); border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex; align-items:center; gap:14px; height:62px}
+  .brand{font-weight:800; letter-spacing:-.02em; margin-right:auto; font-size:16px; text-decoration:none; color:var(--ink); white-space:nowrap}
+  .brand b{background:linear-gradient(90deg,var(--claude),var(--gemini),var(--oss)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .sitetabs{display:flex; gap:4px; align-items:center; flex-wrap:wrap}
+  .sitetabs a{color:var(--sub); text-decoration:none; font-size:13.5px; font-weight:600; padding:7px 13px; border-radius:9px; transition:.2s; white-space:nowrap; border:1px solid transparent}
+  .sitetabs a:hover{color:var(--ink); background:var(--panel)}
+  .sitetabs a.active{color:var(--ink); background:var(--panel); border-color:var(--accent); box-shadow:0 6px 18px -10px var(--accent)}
+  @media(max-width:680px){.brand{font-size:14px}}
+
+  .reveal{opacity:0; transform:translateY(24px); transition:opacity .7s ease, transform .7s ease}
+  .reveal.in{opacity:1; transform:none}
+
+  .hero{padding:84px 0 56px}
+  .hero h1{font-size:clamp(32px,5.6vw,56px); line-height:1.1; letter-spacing:-.03em; font-weight:850}
+  .hero h1 .g{background:linear-gradient(90deg,#a9c9ff,var(--accent)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .breadcrumb{font-size:13px; color:var(--mut); margin-bottom:20px}
+  .breadcrumb a{color:var(--accent2); text-decoration:none}
+  .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#101a30;border:1px solid var(--line);color:var(--mut);margin-left:6px}
+
+  .card{background:linear-gradient(180deg,var(--panel),var(--bg2)); border:1px solid var(--line); border-radius:var(--r); padding:22px}
+
+  .subnav{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+  .subnav a{font-size:13px;font-weight:600;color:var(--sub);text-decoration:none;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);transition:.2s}
+  .subnav a:hover{border-color:var(--accent);color:var(--ink)}
+
+  /* product map */
+  .pmap{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:30px}
+  @media(max-width:820px){.pmap{grid-template-columns:1fr}}
+  .prod{background:linear-gradient(180deg,var(--panel),var(--bg2)); border:1px solid var(--line); border-radius:var(--r); padding:20px; transition:.25s}
+  .prod:hover{border-color:var(--accent); transform:translateY(-3px)}
+  .prod .pi{font-size:22px}
+  .prod h3{margin:10px 0 4px; font-size:17px}
+  .prod .who{font-size:12.5px; color:var(--accent); font-weight:600; margin-bottom:8px}
+  .prod p{font-size:13.5px}
+  .prod .go{font-size:12.5px; color:var(--sub); margin-top:12px; font-family:var(--m); background:var(--code); border:1px solid var(--line); padding:7px 10px; border-radius:8px; display:block}
+
+  /* layers explorer */
+  .layers{display:grid; grid-template-columns:300px 1fr; gap:22px; margin-top:30px; align-items:start}
+  @media(max-width:900px){.layers{grid-template-columns:1fr}}
+  .stack{display:flex; flex-direction:column; gap:8px}
+  .layer{border:1px solid var(--line); background:var(--panel); border-radius:var(--rs); padding:14px 15px; cursor:pointer; transition:.2s; display:flex; gap:12px; align-items:center}
+  .layer:hover{border-color:var(--accent)}
+  .layer.on{border-color:var(--accent); background:#101c33; box-shadow:0 0 0 1px var(--accent) inset}
+  .layer .lic{width:34px;height:34px;border-radius:9px;background:var(--panel2);display:grid;place-items:center;font-size:17px;flex:none}
+  .layer.on .lic{background:var(--accent)}
+  .layer b{font-size:14.5px; display:block}
+  .layer span{font-size:12px; color:var(--mut)}
+  .detail{display:none}
+  .detail.on{display:block; animation:fade .4s}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .detail h3{margin-bottom:4px}
+  .detail .dsub{font-size:13.5px; color:var(--sub); margin-bottom:16px}
+  .detail .role{display:inline-block; font-size:11.5px; font-weight:700; color:var(--accent); background:rgba(77,139,240,.13); padding:3px 10px; border-radius:999px; margin-bottom:12px}
+
+  .code{background:var(--code); border:1px solid var(--line); border-radius:12px; overflow:hidden; margin:12px 0}
+  .code .ch{display:flex; align-items:center; gap:7px; padding:9px 13px; border-bottom:1px solid var(--line); background:#0a1120}
+  .code .ch .fn{font-family:var(--m); font-size:12px; color:var(--sub)}
+  .code .ch .dots{display:flex; gap:5px} .code .ch .dots i{width:10px;height:10px;border-radius:50%;display:block}
+  .code .ch .dots i:nth-child(1){background:#ff5f57}.code .ch .dots i:nth-child(2){background:#febc2e}.code .ch .dots i:nth-child(3){background:#28c840}
+  .code pre{margin:0; padding:14px 15px; overflow-x:auto}
+  .code code{font-family:var(--m); font-size:12.8px; line-height:1.7; color:#cfe0ff; white-space:pre}
+  .c-key{color:#79aaff}.c-str{color:#7fd6a6}.c-cm{color:#5f7299}.c-fn{color:#6ea8ff}.c-pun{color:#8aa0c8}.c-num{color:#f0b450}
+
+  .note{font-size:13px; color:var(--sub); background:var(--panel2); border-left:3px solid var(--accent); padding:11px 14px; border-radius:0 9px 9px 0; margin-top:12px}
+  .note b{color:var(--ink)}
+  .chips{display:flex; flex-wrap:wrap; gap:7px; margin-top:12px}
+  .chips span{font-size:11.5px; font-family:var(--m); padding:5px 10px; border-radius:8px; background:var(--code); border:1px solid var(--line); color:var(--sub)}
+
+  /* player */
+  .player{margin-top:30px; border:1px solid var(--line); border-radius:var(--r); overflow:hidden; background:var(--bg2)}
+  .ptop{display:flex; gap:8px; padding:12px 16px; border-bottom:1px solid var(--line); background:var(--panel); flex-wrap:wrap}
+  .ptop button{background:#101a30; border:1px solid var(--line); color:var(--sub); padding:8px 13px; border-radius:9px; cursor:pointer; font-size:13px; font-family:var(--f); transition:.2s}
+  .ptop button.on{background:var(--accent); color:#fff; border-color:var(--accent); font-weight:700}
+  .pbody{padding:20px; min-height:300px}
+  .prompt{font-size:15px; color:var(--ink); background:#101a30; border-left:3px solid var(--accent); padding:12px 15px; border-radius:0 10px 10px 0; margin-bottom:18px}
+  .pstep{display:flex; gap:14px; padding:11px 0; opacity:.3; transition:.4s}
+  .pstep.show{opacity:1}
+  .pstep .pdot{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;font-size:14px;background:var(--panel2);border:1px solid var(--line)}
+  .pstep.show .pdot{background:var(--accent);border-color:var(--accent)}
+  .pstep h5{font-size:14.5px;font-weight:700}
+  .pstep p{font-size:13px;margin-top:2px}
+  .pstep .pl{flex:1}
+  .pstep code{font-family:var(--m);font-size:12px;color:var(--accent2);background:var(--code);padding:1px 6px;border-radius:5px}
+  .replay{margin-top:14px;background:transparent;border:1px solid var(--line);color:var(--sub);padding:8px 14px;border-radius:9px;cursor:pointer;font-family:var(--f);font-size:13px}
+
+  /* tips */
+  .tips{display:grid; grid-template-columns:repeat(2,1fr); gap:16px; margin-top:28px}
+  @media(max-width:820px){.tips{grid-template-columns:1fr}}
+  .tip{background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:18px 20px}
+  .tip h4{font-size:15px; font-weight:700; display:flex; gap:9px; align-items:center; margin-bottom:6px}
+  .tip h4 .te{font-size:18px}
+  .tip p{font-size:13.5px}
+  .tip code{font-family:var(--m); font-size:12px; color:var(--accent2); background:var(--code); padding:1px 6px; border-radius:5px}
+
+  /* roadmap */
+  .road{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:28px}
+  @media(max-width:820px){.road{grid-template-columns:1fr}}
+  .rd{background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:20px; position:relative}
+  .rd .t{font-size:12px; font-weight:800; letter-spacing:.08em; color:var(--accent)}
+  .rd h3{margin:8px 0 10px; font-size:18px}
+  .rd ul{list-style:none; display:flex; flex-direction:column; gap:9px}
+  .rd li{font-size:13.5px; color:var(--sub); padding-left:22px; position:relative}
+  .rd li::before{content:"✓"; position:absolute; left:0; color:var(--good); font-weight:700}
+  .rd code{font-family:var(--m);font-size:12px;color:var(--accent2)}
+
+  /* rosetta table */
+  .frtable{width:100%;border-collapse:collapse;margin-top:26px;font-size:13.5px}
+  .frtable th,.frtable td{text-align:left;padding:12px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+  .frtable th{color:var(--mut);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+  .frtable td:first-child{color:var(--ink);font-weight:700;white-space:nowrap}
+  .frtable td b{color:var(--accent2)}
+  .frtable tr:last-child td{border-bottom:none}
+  @media(max-width:680px){.frtable td:first-child{white-space:normal}}
+
+  /* methodology band */
+  .mband{border-top:1px solid var(--line);background:linear-gradient(180deg,#0a1526,transparent)}
+  .mband .wrap{padding:40px 22px 46px}
+  .mband .mt{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  .mband h2{margin-top:8px}
+  .princ{font-size:clamp(16px,2.2vw,20px);line-height:1.6;color:var(--ink);border-left:4px solid var(--accent);padding:14px 20px;margin-top:18px;background:linear-gradient(90deg,rgba(77,139,240,.1),transparent);border-radius:0 12px 12px 0}
+  .princ b{color:#b1ceff}
+  .gobtn{display:inline-block;margin-top:18px;background:var(--accent);color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:11px 18px;border-radius:11px}
+
+  footer{padding:50px 0 70px; border-top:1px solid var(--line); text-align:center; color:var(--mut); font-size:13px}
+  footer a{color:var(--accent2); text-decoration:none}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="index.html"><b>Agentic AI</b> 한눈에</a>
+    <div class="sitetabs">
+      <a href="index.html">Introduction</a>
+      <a href="claude.html">Claude</a>
+      <a href="openai.html">OpenAI</a>
+      <a href="gemini.html" class="active">Gemini</a>
+      <a href="opensource.html">오픈소스</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero wrap">
+  <div class="breadcrumb"><a href="index.html">Introduction</a> › Gemini</div>
+  <div class="kicker">Google · Gemini ↔ Antigravity 심층</div>
+  <h1>일은 에이전트가,<br><span class="g">검증은 증거로</span> — Google의 답</h1>
+  <p class="lead">Google 진영의 특징은 <b style="color:var(--ink)">'에이전트를 어떻게 믿을 것인가'에 대한 설계</b>다. 일상은 Gemini 앱·NotebookLM, 개발은 Antigravity(IDE+CLI), 위임은 Jules — 그리고 결과는 코드가 아니라 <b style="color:var(--ink)">계획·스크린샷·녹화 같은 증거(Artifacts)</b>로 검토한다. <span class="pill">2026년 7월 기준 · Gemini 3.5 롤아웃</span></p>
+  <div class="subnav">
+    <a href="#map">🗺️ 제품 지도</a>
+    <a href="#layers">🧱 5층 구조</a>
+    <a href="#scene">🎬 실습 시나리오</a>
+    <a href="#rosetta">🔁 Claude 개념 번역표</a>
+    <a href="#road">⏱ 따라하기</a>
+  </div>
+</header>
+
+<!-- PRODUCT MAP -->
+<section id="map" class="wrap">
+  <div class="reveal">
+    <div class="kicker">제품 지도</div>
+    <h2>어디서 무엇을 쓰나</h2>
+    <p class="lead">검색·안드로이드·Workspace에 이미 스며 있는 게 Google의 강점. 구독 하나(AI Pro/Ultra)로 아래 대부분이 열린다.</p>
+  </div>
+  <div class="pmap reveal" id="pmap"></div>
+</section>
+
+<!-- LAYERS -->
+<section id="layers" style="background:linear-gradient(180deg,transparent,var(--bg2),transparent)">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">강력함의 정체</div>
+      <h2>Google 스택은 <span style="color:var(--accent)">5개 층</span>으로 쌓인다</h2>
+      <p class="lead">Claude의 5층과 대응하되, Google만의 답이 하나 있다 — <b style="color:var(--ink)">검증을 1급 시민으로 만든 Artifacts</b>. 왼쪽 층을 눌러 확인하자. (Antigravity 기준)</p>
+    </div>
+    <div class="layers reveal">
+      <div class="stack" id="stack"></div>
+      <div id="layerDetail"></div>
+    </div>
+  </div>
+</section>
+
+<!-- SCENARIOS -->
+<section id="scene" class="wrap">
+  <div class="reveal">
+    <div class="kicker">실습 시나리오</div>
+    <h2>한 줄 지시가 풀리는 과정</h2>
+    <p class="lead">Gemini 앱 · Antigravity · Jules — 세 갈래가 각각 어떻게 일하는지 재생해 보자.</p>
+  </div>
+  <div class="player reveal">
+    <div class="ptop" id="sceneTabs"></div>
+    <div class="pbody">
+      <div class="prompt" id="scenePrompt"></div>
+      <div class="steps" id="sceneSteps"></div>
+      <button class="replay" id="sceneReplay">↻ 다시 재생</button>
+    </div>
+  </div>
+</section>
+
+<!-- ROSETTA -->
+<section id="rosetta" style="background:linear-gradient(180deg,transparent,var(--bg2),transparent)">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">개념 번역표</div>
+      <h2>Claude에서 배운 개념, <span style="color:var(--accent)">여기선 이 이름</span></h2>
+      <p class="lead">스킬·훅·서브에이전트는 이름까지 같다 — Gemini CLI가 같은 구조를 채택했고 Antigravity가 이어받았다.</p>
+      <table class="frtable">
+        <thead><tr><th>역할</th><th>Claude 진영</th><th>Google 진영</th></tr></thead>
+        <tbody>
+          <tr><td>프로젝트 지침</td><td>CLAUDE.md</td><td><b>GEMINI.md → AGENTS.md</b> 표준으로 수렴 중 (Jules도 읽음)</td></tr>
+          <tr><td>일상 업무 에이전트</td><td>Cowork</td><td><b>Gemini 앱 + Workspace 통합</b> (Gmail·Docs·Drive)</td></tr>
+          <tr><td>터미널 코딩</td><td>Claude Code</td><td><b>Antigravity CLI</b> (Gemini CLI 후속 · 2026.6 전환)</td></tr>
+          <tr><td>계획 검토</td><td>Plan mode</td><td><b>Artifacts</b> — Implementation Plan에 댓글로 피드백</td></tr>
+          <tr><td>반복 레시피 · 강제</td><td>Skills · Hooks</td><td><b>Agent Skills · Hooks</b> — 이름까지 계승</td></tr>
+          <tr><td>위임·병렬</td><td>Subagents</td><td><b>Agent Manager</b>의 병렬 에이전트 + <b>Jules</b>(비동기)</td></tr>
+          <tr><td>도구 연결</td><td>MCP</td><td><b>MCP</b> + <b>A2A</b>(에이전트끼리 통신하는 표준)</td></tr>
+          <tr><td>예약 실행</td><td>예약 작업</td><td><b>예약 액션 · Spark</b>(Ultra 전용 24/7 에이전트, 예고)</td></tr>
+        </tbody>
+      </table>
+      <div class="note reveal" style="margin-top:20px">💡 Google의 고유 기여는 <b>A2A(Agent-to-Agent)</b> — MCP가 '에이전트↔도구'의 표준이라면, A2A는 '에이전트↔에이전트'의 표준을 노린다.</div>
+    </div>
+  </div>
+</section>
+
+<!-- TIPS -->
+<section id="tips" class="wrap">
+  <div class="reveal">
+    <div class="kicker">효과적 사용법</div>
+    <h2>처음부터 알았으면 좋았을 것들</h2>
+    <p class="lead">Google 생태계 특유의 습관들. 핵심은 '코드를 읽지 말고 증거를 읽어라'.</p>
+  </div>
+  <div class="tips reveal" id="tips"></div>
+</section>
+
+<!-- ROADMAP -->
+<section id="road" style="background:linear-gradient(180deg,transparent,var(--bg2),transparent)">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">따라하기 로드맵</div>
+      <h2>5분 · 30분 · 하루</h2>
+      <p class="lead">무료로 시작해서 위임까지 가는 순서.</p>
+    </div>
+    <div class="road reveal">
+      <div class="rd">
+        <div class="t">⏱ 첫 5분</div>
+        <h3>리서치 맡겨보기</h3>
+        <ul>
+          <li>gemini.google.com에서 Deep Research 실행</li>
+          <li>계획을 검토·수정하고 승인해 보기</li>
+          <li>NotebookLM에 PDF 2개 넣고 질문하기</li>
+        </ul>
+      </div>
+      <div class="rd">
+        <div class="t">⏱ 30분</div>
+        <h3>Antigravity 첫 작업</h3>
+        <ul>
+          <li>antigravity.google 에서 설치 (무료)</li>
+          <li>샘플 프로젝트에 작은 기능 요청</li>
+          <li>Plan에 💬 댓글 달기 → Walkthrough 확인</li>
+        </ul>
+      </div>
+      <div class="rd">
+        <div class="t">⏱ 하루</div>
+        <h3>위임 체제 구축</h3>
+        <ul>
+          <li>Jules에 실제 GitHub 이슈 1건 위임 → PR 리뷰</li>
+          <li>Antigravity CLI로 터미널 작업 병행</li>
+          <li>(개발) ADK 퀵스타트로 멀티에이전트 맛보기</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- METHODOLOGY LINK -->
+<div class="mband">
+  <div class="wrap reveal">
+    <div class="mt">잘 쓰는 법 · 방법론</div>
+    <h2>방법론은 진영을 <span style="color:var(--accent)">가리지 않는다</span></h2>
+    <div class="princ">CLAUDE.md를 <b>GEMINI.md/AGENTS.md</b>로 바꿔 읽으면, Claude 페이지의 방법론 — <b>진통제 원칙 · 권고 vs 강제 · 오케스트레이션</b> — 이 그대로 적용된다. Google이 더한 습관은 하나: <b>결과 검토는 코드가 아니라 Artifacts(계획·증거)로</b>.</div>
+    <a class="gobtn" href="claude.html#mmap">🧭 방법론 전체 보기 (Claude 페이지)</a>
+  </div>
+</div>
+
+<footer class="wrap">
+  <p><a href="index.html">← 전체 개요로 돌아가기</a> · 이어서 <a href="openai.html">OpenAI</a> · <a href="opensource.html">오픈소스</a></p>
+  <p style="margin-top:8px">2026년 7월 기준. 명령·설정은 버전에 따라 바뀔 수 있으니 공식 문서(antigravity.google · ai.google.dev)로 최신값 확인 권장.</p>
+</footer>
+
+<script>
+/* ===== product map ===== */
+const PRODUCTS = [
+  {ic:"✨",h:"Gemini 앱",who:"누구나 · 입문",p:"채팅·이미지·Deep Research(수십 출처 조사 보고서)·Gems(나만의 봇). 검색·안드로이드·크롬 어디에나 스며 있다.",go:"gemini.google.com 에서 바로 시작"},
+  {ic:"📓",h:"NotebookLM",who:"자료 기반 공부·정리",p:"내가 넣은 문서·영상·링크만 근거로 답하는 연구 노트. 출처 표시 + 오디오 브리핑. 헛소리(환각)를 구조적으로 줄인 설계.",go:"notebooklm.google.com"},
+  {ic:"🚀",h:"Antigravity",who:"에이전트 IDE · 무료",p:"에디터가 아니라 '관제탑(Agent Manager)'이 기본 화면인 개발 환경. 여러 에이전트를 병렬로 부리고 결과는 Artifacts로 검증.",go:"antigravity.google (VS Code 기반)"},
+  {ic:"⌨️",h:"Antigravity CLI",who:"개발자 · 터미널",p:"Gemini CLI의 후속(2026.6 전환). Go 기반으로 빨라졌고 스킬·훅·서브에이전트·플러그인 구조를 그대로 이어받았다.",go:"Antigravity와 같은 에이전트 하네스 공유"},
+  {ic:"🤖",h:"Jules",who:"비동기 위임",p:"GitHub 이슈를 통째로 맡기면 클라우드 VM에서 알아서 고치고 PR로 돌아오는 코딩 에이전트. '보내놓고 잊는' 워크플로.",go:"jules.google · AI Pro 구독 포함"},
+  {ic:"🧰",h:"API · AI Studio · ADK",who:"개발자 · 제품화",p:"AI Studio에서 실험하고, ADK(1.0 · 다언어)로 멀티에이전트를 짓고, A2A로 에이전트끼리 통신을 표준화한다.",go:"ai.google.dev 참고"}
+];
+const pm=document.getElementById('pmap');
+PRODUCTS.forEach(p=>{
+  const d=document.createElement('div'); d.className='prod';
+  d.innerHTML=`<div class="pi">${p.ic}</div><h3>${p.h}</h3><div class="who">${p.who}</div><p>${p.p}</p><span class="go">${p.go}</span>`;
+  pm.appendChild(d);
+});
+
+/* ===== 5 layers ===== */
+const LAYERS = [
+  {ic:"📜",t:"지침 파일",s:"GEMINI.md에서 AGENTS.md 표준으로",role:"맥락 · 규칙",
+   desc:"에이전트가 먼저 읽는 프로젝트 규칙 문서. Gemini CLI 시절의 <code style='font-family:var(--m)'>GEMINI.md</code>에서 출발해, 지금은 업계 표준 <code style='font-family:var(--m)'>AGENTS.md</code>로 수렴 중 — Jules도 같은 파일을 읽는다.",
+   fn:"AGENTS.md",
+   code:`<span class="c-cm"># 프로젝트 규칙</span>
+- 답변·커밋 메시지는 한국어로
+- 커밋 전 <span class="c-fn">npm test</span> 필수
+- <span class="c-str">legacy/</span> 폴더는 읽기만 하고 수정 금지
+
+<span class="c-cm"># 배포</span>
+- main 브랜치 병합 = 자동 배포임을 명심할 것`,
+   note:"CLAUDE.md·AGENTS.md와 같은 자리. 진영을 옮겨도 '지침 파일 한 장'이라는 습관은 그대로 가져간다.",
+   chips:["GEMINI.md","AGENTS.md","Jules 공용","자동 로드"]},
+
+  {ic:"🧭",t:"Agent Manager",s:"에디터가 아니라 관제탑",role:"지휘 · 병렬",
+   desc:"Antigravity를 열면 코드 에디터가 아니라 <b>미션 컨트롤</b>이 먼저 뜬다. 여러 에이전트를 서로 다른 작업공간에서 비동기로 돌리고, 사람은 코딩이 아니라 <b>검토와 지휘</b>를 한다. '이제 병목은 타이핑이 아니라 검증'이라는 선언.",
+   fn:"Agent Manager",
+   code:`Agent Manager — 미션 컨트롤
+├─ Agent A · 결제 리팩터링    <span class="c-str">[진행 중]</span>   ws-1
+├─ Agent B · 버그 #212 조사   <span class="c-num">[리뷰 대기]</span>  ws-2
+└─ Agent C · 문서 갱신        <span class="c-fn">[완료 ✓]</span>    ws-3
+
+<span class="c-cm"># 사람의 일: 새 임무 발행 · 리뷰 대기열 처리 · 방향 수정</span>`,
+   note:"Claude의 서브에이전트를 UI의 중심으로 끌어올린 형태. 에이전트 '한 명'이 아니라 '팀'을 전제로 화면을 설계했다.",
+   chips:["병렬 실행","비동기","여러 작업공간","리뷰 대기열"]},
+
+  {ic:"📋",t:"Artifacts",s:"코드 대신 증거를 검토한다",role:"검증 · 신뢰",
+   desc:"에이전트가 일하는 동안 <b>사람이 검토할 수 있는 산출물</b>을 단계마다 남긴다. 1,200줄짜리 diff를 읽는 대신 계획과 증거를 읽는다 — '에이전트를 어떻게 믿나'라는 질문에 대한 Google의 구조적 답.",
+   fn:"Artifacts 3종",
+   code:`<span class="c-key">Task List</span>        무엇을 할지 — 착수 전에 생성
+<span class="c-key">Implementation
+Plan</span>             어떻게 바꿀지 — 사람이 검토,
+                 💬 댓글을 달면 계획이 수정된다
+<span class="c-key">Walkthrough</span>      무엇을 했고 어떻게 확인했는지
+                 — 스크린샷·브라우저 녹화 첨부
+
+<span class="c-cm"># 검토 단위가 '코드'에서 '계획과 증거'로 바뀐다</span>`,
+   note:"Claude의 plan mode + 검증 습관을 제품 구조로 굳힌 것. 댓글이 곧 지시가 되는 반복 루프가 핵심.",
+   chips:["Task List","Implementation Plan","Walkthrough","💬 댓글 피드백"]},
+
+  {ic:"🌐",t:"Browser 도구",s:"만들고, 직접 눌러본다",role:"자가 검증",
+   desc:"에이전트가 크롬 브라우저를 직접 조종한다(파란 테두리 표시). 방금 만든 기능을 <b>스스로 클릭해 테스트</b>하고, 그 과정을 스크린샷·녹화로 Walkthrough에 첨부한다.",
+   fn:"검증 루프",
+   code:`1. 코드 작성 완료
+2. 에이전트가 브라우저를 연다  <span class="c-str">(파란 테두리)</span>
+3. 새 기능을 직접 클릭·입력해 본다
+4. 스크린샷·녹화를 Walkthrough에 첨부
+5. 실패하면 → 스스로 수정하고 다시 (루프)
+
+<span class="c-cm"># "됐다고 말만"이 아니라 "되는 걸 보여준다"</span>`,
+   note:"에이전트 루프의 '확인' 단계를 눈에 보이게 만든 장치. 웹 개발에서 특히 강력하다.",
+   chips:["Chrome 연동","스크린샷","화면 녹화","자가 테스트"]},
+
+  {ic:"🧩",t:"확장 · ADK · A2A",s:"스킬·훅·MCP 그리고 제품화",role:"확장 · 제품화",
+   desc:"Gemini CLI에서 이어받은 <b>Agent Skills · Hooks · Subagents · 플러그인</b> 구조에 MCP 지원까지 — Claude와 같은 문법이다. 제품화 단계에선 <b>ADK</b>(다언어 멀티에이전트 프레임워크)와 <b>A2A</b>(에이전트 간 통신 표준)가 이어받는다.",
+   fn:"adk_team.py",
+   code:`<span class="c-key">from</span> google.adk.agents <span class="c-key">import</span> LlmAgent
+
+researcher = LlmAgent(<span class="c-key">model</span>=<span class="c-str">"gemini-3.5-pro"</span>,
+    <span class="c-key">name</span>=<span class="c-str">"조사원"</span>, <span class="c-key">instruction</span>=<span class="c-str">"근거를 모은다"</span>)
+writer = LlmAgent(<span class="c-key">model</span>=<span class="c-str">"gemini-3.5-flash"</span>,
+    <span class="c-key">name</span>=<span class="c-str">"작성자"</span>, <span class="c-key">instruction</span>=<span class="c-str">"보고서로 정리한다"</span>)
+
+root = LlmAgent(<span class="c-key">name</span>=<span class="c-str">"팀장"</span>,
+    <span class="c-key">sub_agents</span>=[researcher, writer])  <span class="c-cm"># 위임 구조</span>`,
+   note:"무거운 조사는 Pro, 빠른 정리는 Flash — 모델을 섞어 비용·속도를 조절하는 게 Google식 팀 구성.",
+   chips:["Agent Skills","Hooks","Subagents","MCP","ADK 1.0","A2A"]}
+];
+const stack=document.getElementById('stack'), detail=document.getElementById('layerDetail');
+LAYERS.forEach((L,i)=>{
+  const el=document.createElement('div'); el.className='layer'+(i===0?' on':''); el.dataset.i=i;
+  el.innerHTML=`<div class="lic">${L.ic}</div><div><b>${L.t}</b><span>${L.s}</span></div>`;
+  el.addEventListener('click',()=>showLayer(i));
+  stack.appendChild(el);
+  const d=document.createElement('div'); d.className='detail'+(i===0?' on':''); d.dataset.i=i;
+  d.innerHTML=`<div class="card">
+     <span class="role">${L.role}</span>
+     <h3>${L.t} <span style="color:var(--mut);font-weight:500;font-size:15px">· ${L.s}</span></h3>
+     <p class="dsub">${L.desc}</p>
+     <div class="code"><div class="ch"><span class="dots"><i></i><i></i><i></i></span><span class="fn">${L.fn}</span></div><pre><code>${L.code}</code></pre></div>
+     ${L.chips?`<div class="chips">${L.chips.map(c=>`<span>${c}</span>`).join('')}</div>`:''}
+     <div class="note">💡 ${L.note}</div>
+   </div>`;
+  detail.appendChild(d);
+});
+function showLayer(i){
+  document.querySelectorAll('.layer').forEach(x=>x.classList.toggle('on', +x.dataset.i===i));
+  document.querySelectorAll('.detail').forEach(x=>x.classList.toggle('on', +x.dataset.i===i));
+}
+
+/* ===== scenarios ===== */
+const SCENES = {
+  gem:{label:"✨ Gemini 앱 · Deep Research", prompt:'"국내 전기차 보조금, 작년과 뭐가 달라졌는지 보고서로 정리해줘"',
+    steps:[
+      {ic:"🗺️",h:"조사 계획 제시",p:"어떤 질문을 어떤 순서로 팔지 계획을 먼저 보여준다 — 여기서 수정 가능."},
+      {ic:"🔍",h:"수십 개 출처 순회",p:"정부 발표·기사·커뮤니티를 돌며 근거를 수집한다."},
+      {ic:"⚖️",h:"교차 검증",p:"출처끼리 어긋나는 수치는 표시하고 최신 발표를 우선한다."},
+      {ic:"📄",h:"출처 달린 보고서",p:"항목별 변경 전후 비교 + 각 문장에 출처 링크."},
+      {ic:"🎧",h:"오디오 요약 (선택)",p:"출퇴근길에 들을 수 있게 대화형 오디오로 변환."}
+    ]},
+  anti:{label:"🚀 Antigravity", prompt:'"관리자 화면에 다크 모드 추가해줘"',
+    steps:[
+      {ic:"📋",h:"Task List 생성",p:"무엇을 할지 목록으로 정리 — 착수 전에 사람이 확인."},
+      {ic:"📐",h:"Implementation Plan",p:"어떤 파일을 어떻게 바꿀지 계획 제시. 💬 댓글로 \"설정에 토글도 추가해줘\"라고 피드백."},
+      {ic:"✏️",h:"코드 작성",p:"수정된 계획대로 구현. 그동안 다른 에이전트는 딴 일을."},
+      {ic:"🌐",h:"브라우저 자가 테스트",p:"크롬을 직접 열어(파란 테두리) 토글을 눌러보고 녹화한다."},
+      {ic:"📜",h:"Walkthrough 제출",p:"변경 요약 + 스크린샷·녹화 증거. 사람은 증거만 검토."}
+    ]},
+  jules:{label:"🤖 Jules", prompt:'"GitHub 이슈 #142 (모바일에서 버튼 안 눌림) 처리해줘"',
+    steps:[
+      {ic:"☁️",h:"클라우드 VM 기동",p:"저장소를 격리된 VM에 클론 — 내 컴퓨터는 건드리지 않는다."},
+      {ic:"🗺️",h:"계획 제시",p:"원인 가설과 수정 계획을 먼저 보여준다."},
+      {ic:"✏️",h:"수정 + 테스트",p:"터치 영역 버그를 고치고 테스트를 돌린다. 나는 다른 일 중."},
+      {ic:"📦",h:"PR 생성",p:"변경 설명이 달린 Pull Request로 돌아온다."},
+      {ic:"👀",h:"사람은 리뷰만",p:"코드 리뷰 후 병합 — '위임 → 회수' 워크플로 완성."}
+    ]}
+};
+const sceneTabs=document.getElementById('sceneTabs'); let curScene='gem', sceneTimers=[];
+Object.entries(SCENES).forEach(([k,s],i)=>{
+  const b=document.createElement('button'); b.textContent=s.label; b.className=i===0?'on':''; b.dataset.k=k;
+  b.addEventListener('click',()=>{curScene=k; document.querySelectorAll('#sceneTabs button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); playScene();});
+  sceneTabs.appendChild(b);
+});
+document.getElementById('sceneReplay').addEventListener('click',playScene);
+function playScene(){
+  sceneTimers.forEach(clearTimeout); sceneTimers=[];
+  const s=SCENES[curScene];
+  document.getElementById('scenePrompt').textContent=s.prompt;
+  const cont=document.getElementById('sceneSteps');
+  cont.innerHTML=s.steps.map(st=>`<div class="pstep"><div class="pdot">${st.ic}</div><div class="pl"><h5>${st.h}</h5><p>${st.p}</p></div></div>`).join('');
+  cont.querySelectorAll('.pstep').forEach((el,idx)=>sceneTimers.push(setTimeout(()=>el.classList.add('show'),350+idx*650)));
+}
+
+/* ===== tips ===== */
+const TIPS = [
+  {e:"💸",h:"시작은 공짜다",p:"Antigravity는 무료, Gemini 앱도 무료로 충분히 감을 잡는다. 구독(AI Pro)은 1M 컨텍스트·Jules가 필요해질 때."},
+  {e:"📋",h:"코드 말고 Artifacts를 검토하라",p:"diff 1,200줄을 읽지 말고 Implementation Plan과 Walkthrough를 읽어라. 계획 단계의 💬 댓글 한 줄이 코드 리뷰 한 시간을 줄인다."},
+  {e:"🔍",h:"Deep Research엔 목차를 먼저 줘라",p:"\"이 틀로 채워줘\"라고 보고서 뼈대를 주면 품질이 확 오른다. 조사 계획 검토 단계를 건너뛰지 말 것."},
+  {e:"📓",h:"NotebookLM엔 고른 소스만",p:"아무거나 다 넣으면 잡탕이 나온다. 신뢰할 수 있는 문서만 골라 넣는 것 자체가 실력이다."},
+  {e:"🐛",h:"Jules에겐 이슈를 잘게 써라",p:"재현 절차와 완료 조건이 적힌 이슈가 좋은 PR로 돌아온다. 모호한 이슈를 던지면 모호한 PR이 온다."},
+  {e:"⚡",h:"모델을 섞어 써라",p:"무거운 추론은 Pro(딥씽크), 빠른 반복은 Flash. 에이전트 팀을 짤 때도 역할별로 모델을 다르게 — 비용과 속도의 균형."}
+];
+const tipsEl=document.getElementById('tips');
+TIPS.forEach(t=>{
+  const d=document.createElement('div'); d.className='tip';
+  d.innerHTML=`<h4><span class="te">${t.e}</span>${t.h}</h4><p>${t.p}</p>`;
+  tipsEl.appendChild(d);
+});
+
+/* ===== reveal + scene autostart ===== */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in');}),{threshold:.15});
+document.querySelectorAll('.reveal').forEach(r=>io.observe(r));
+const watch=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)playScene();}),{threshold:.3});
+watch.observe(document.getElementById('scene'));
+</script>
+</body>
+</html>
